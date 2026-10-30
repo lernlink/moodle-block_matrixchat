@@ -51,6 +51,23 @@ $definitions = [
         'canuselocalstore' => true,
     ],
 
+    // Upload size limit announced by the homeserver, keyed by hashed server URL.
+    'uploadlimit' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'staticacceleration' => true,
+        'ttl' => HOURSECS,
+    ],
+
+    // Per-session record that a media item was verified to belong to an event the user can read.
+    'mediaverify' => [
+        'mode' => cache_store::MODE_SESSION,
+        'simplekeys' => true,
+        'simpledata' => false,
+        'ttl' => HOURSECS,
+    ],
+
     // Per-session flag that the current user has joined a room, keyed by hashed room id.
     'membership' => [
         'mode' => cache_store::MODE_SESSION,

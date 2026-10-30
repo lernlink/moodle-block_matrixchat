@@ -41,6 +41,8 @@ class course_chat {
 
     /** @var string Pagination tokens from Synapse and other servers: opaque, printable, bounded. */
     public const CURSOR_PATTERN = '/^[A-Za-z0-9._~:\-]{1,512}$/';
+    /** @var string Event ids: "$" followed by base64url characters, or the legacy "$localpart:server" form. */
+    public const EVENTID_PATTERN = '/^\$[A-Za-z0-9._~:\-]{1,255}$/';
     /** @var int Hard upper bound of events per page. */
     public const MAX_PAGE_SIZE = 100;
     /** @var int Default page size when the setting is unset. */
@@ -151,6 +153,15 @@ class course_chat {
      */
     public function can_post(): bool {
         return has_capability('block/matrixchat:post', $this->context, $this->user);
+    }
+
+    /**
+     * Whether the user may upload files.
+     *
+     * @return bool
+     */
+    public function can_upload(): bool {
+        return has_capability('block/matrixchat:upload', $this->context, $this->user);
     }
 
     /**
@@ -289,6 +300,153 @@ class course_chat {
             $txnid,
             ['msgtype' => 'm.text', 'body' => $body],
         ));
+    }
+
+    /**
+     * Send an event with arbitrary message content (e.g. an image or a file).
+     *
+     * @param array $content The m.room.message content.
+     * @param string $txnid Client transaction id.
+     * @return string The event id.
+     * @throws chat_exception
+     */
+    public function send_content(array $content, string $txnid): string {
+        $this->require_access('block/matrixchat:post');
+        $room = $this->get_room();
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->send_message(
+            $token,
+            $room->roomid,
+            $txnid,
+            $content,
+        ));
+    }
+
+    /**
+     * Fetch a single event of the course room.
+     *
+     * @param string $eventid The event id.
+     * @return array The raw event.
+     * @throws chat_exception
+     */
+    public function fetch_event(string $eventid): array {
+        $this->require_access();
+        $this->validate_eventid($eventid);
+        $room = $this->get_room();
+        return $this->call_as_user(fn(string $token): array => $this->get_client()->get_event(
+            $token,
+            $room->roomid,
+            $eventid,
+        ));
+    }
+
+    /**
+     * Download a media item as the user.
+     *
+     * @param string $server Server part of the mxc URI.
+     * @param string $mediaid Media id part of the mxc URI.
+     * @param bool $thumb Whether to download a thumbnail.
+     * @return \Psr\Http\Message\ResponseInterface
+     * @throws chat_exception
+     */
+    public function download_media(string $server, string $mediaid, bool $thumb): \Psr\Http\Message\ResponseInterface {
+        $this->require_access();
+        return $this->call_as_user(fn(string $token) => $this->get_client()->download_media(
+            $token,
+            $server,
+            $mediaid,
+            $thumb ? media_manager::THUMB_WIDTH : null,
+            $thumb ? media_manager::THUMB_HEIGHT : null,
+        ));
+    }
+
+    /**
+     * Upload content to the media repository as the user.
+     *
+     * @param string $content Raw file content.
+     * @param string $mimetype Content type.
+     * @param string $filename File name.
+     * @return string The mxc URI.
+     * @throws chat_exception
+     */
+    public function upload_media(string $content, string $mimetype, string $filename): string {
+        $this->require_access('block/matrixchat:post');
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->upload_media(
+            $token,
+            $content,
+            $mimetype,
+            $filename,
+        ));
+    }
+
+    /**
+     * Upload limit announced by the homeserver, cached for an hour.
+     *
+     * @return int|null Bytes, or null when unknown.
+     */
+    public function get_upload_limit(): ?int {
+        $cache = \cache::make('block_matrixchat', 'uploadlimit');
+        $key = md5($this->get_client()->get_server_url());
+        $cached = $cache->get($key);
+        if (is_int($cached)) {
+            return $cached > 0 ? $cached : null;
+        }
+        try {
+            $limit = $this->call_as_user(fn(string $token): ?int => $this->get_client()->get_media_config($token));
+        } catch (chat_exception $e) {
+            return null;
+        }
+        $cache->set($key, $limit ?? 0);
+        return $limit;
+    }
+
+    /**
+     * The event id the user has read up to, or null.
+     *
+     * @return string|null
+     */
+    public function get_read_marker(): ?string {
+        $room = $this->get_room();
+        $matrixuserid = $this->get_matrix_userid();
+        if ($room === null || $matrixuserid === null) {
+            return null;
+        }
+        try {
+            return $this->call_as_user(fn(string $token): ?string => $this->get_client()->get_read_marker(
+                $token,
+                $matrixuserid,
+                $room->roomid,
+            ));
+        } catch (chat_exception $e) {
+            // The marker is a convenience; never fail the chat because of it.
+            return null;
+        }
+    }
+
+    /**
+     * Mark the room as read up to an event.
+     *
+     * @param string $eventid The event id.
+     * @throws chat_exception
+     */
+    public function mark_read(string $eventid): void {
+        $this->require_access();
+        $this->validate_eventid($eventid);
+        $room = $this->get_room();
+        $this->call_as_user(function (string $token) use ($room, $eventid): void {
+            $this->get_client()->set_read_marker($token, $room->roomid, $eventid);
+        });
+    }
+
+    /**
+     * Validate an event id from the client.
+     *
+     * @param string $eventid The event id.
+     * @throws chat_exception
+     */
+    protected function validate_eventid(string $eventid): void {
+        if (!preg_match(self::EVENTID_PATTERN, $eventid)) {
+            throw new chat_exception(chat_exception::INVALIDCURSOR);
+        }
     }
 
     /**

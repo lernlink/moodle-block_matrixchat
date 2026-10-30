@@ -61,4 +61,17 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+
+    // Upload images and files to the course room (requires block/matrixchat:post as well).
+    'block/matrixchat:upload' => [
+        'riskbitmask' => RISK_SPAM,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

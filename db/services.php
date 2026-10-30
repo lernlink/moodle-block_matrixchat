@@ -44,6 +44,14 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'block/matrixchat:view',
     ],
+    'block_matrixchat_mark_read' => [
+        'classname' => \block_matrixchat\external\mark_read::class,
+        'description' => 'Set the read marker of the course room to an event.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'block/matrixchat:view',
+    ],
     'block_matrixchat_send_message' => [
         'classname' => \block_matrixchat\external\send_message::class,
         'description' => 'Send a text message to the course room.',

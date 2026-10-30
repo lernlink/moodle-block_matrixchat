@@ -34,6 +34,7 @@ use core_external\external_api;
  * @covers     \block_matrixchat\external\chat_function
  * @covers     \block_matrixchat\external\get_messages
  * @covers     \block_matrixchat\external\get_updates
+ * @covers     \block_matrixchat\external\mark_read
  * @covers     \block_matrixchat\external\send_message
  */
 final class external_functions_test extends \advanced_testcase {
@@ -82,6 +83,7 @@ final class external_functions_test extends \advanced_testcase {
                 'end' => 'older',
             ]),
             $this->json(200, ['joined' => ['@student:example.org' => [], '@other:example.org' => []]]),
+            $this->json(200, ['event_id' => '$old']),
             $this->json(200, ['event_id' => '$sent']),
             $this->json(200, [
                 'chunk' => [$this->text_event('$sent', '@student:example.org', 'Hi there', 1700000100)],
@@ -96,6 +98,8 @@ final class external_functions_test extends \advanced_testcase {
         );
         $this->assertSame('older', $result['before']);
         $this->assertSame('newest', $result['since']);
+        $this->assertSame('$old', $result['readmarker']);
+        $this->assertStringEndsWith('/account_data/m.fully_read', $this->history[4]['request']->getUri()->getPath());
         $this->assertSame(['name' => 'Course room', 'membercount' => 2], $result['room']);
         $this->assertTrue($result['canpost']);
         $this->assertCount(1, $result['messages']);
@@ -116,6 +120,23 @@ final class external_functions_test extends \advanced_testcase {
         $this->assertCount(1, $result['messages']);
         $this->assertTrue($result['messages'][0]['isown']);
         $this->assertSame('Hi there', $result['messages'][0]['html']);
+
+        $this->queue_responses([$this->json(200, new \stdClass())]);
+        $result = external_api::clean_returnvalue(
+            mark_read::execute_returns(),
+            mark_read::execute($course->id, '$sent'),
+        );
+        $this->assertTrue($result['status']);
+        $request = end($this->history)['request'];
+        $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/read_markers', $request->getUri()->getPath());
+        $this->assertSame(['m.fully_read' => '$sent', 'm.read' => '$sent'], json_decode((string) $request->getBody(), true));
+
+        try {
+            mark_read::execute($course->id, 'junk');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
+        }
     }
 
     /**
@@ -142,6 +163,7 @@ final class external_functions_test extends \advanced_testcase {
         $this->mock_matrix(array_merge($this->session_responses(self::ROOM_B), [
             $this->json(200, ['chunk' => [], 'start' => 's']),
             $this->json(200, ['joined' => []]),
+            $this->json(404, ['errcode' => 'M_NOT_FOUND', 'error' => 'No read marker']),
         ]));
         get_messages::execute($courseb->id);
         $this->assertStringContainsString(rawurlencode(self::ROOM_B), $this->requested_uris()[2]);

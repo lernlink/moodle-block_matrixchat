@@ -22,12 +22,14 @@
 
     Context variables required for this template:
     * roomname - Name of the room.
-    * mediaenabled - Whether the media tool buttons are shown.
+    * uploadenabled - Whether the image and file buttons are shown.
+    * emojienabled - Whether the emoji button is shown.
 
     Example context (json):
     {
         "roomname": "Course chat",
-        "mediaenabled": false
+        "uploadenabled": true,
+        "emojienabled": true
     }
 }}
 <div class="block_matrixchat-header d-flex align-items-center" data-region="header">
@@ -38,20 +40,24 @@
         <div class="block_matrixchat-roomname font-weight-bold fw-bold text-truncate" data-region="roomname">{{roomname}}</div>
         <div class="block_matrixchat-membercount small text-muted" data-region="membercount"></div>
     </div>
-    {{#mediaenabled}}
-        <div class="block_matrixchat-headertools d-flex align-items-center" data-region="header-tools">
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-image" disabled
-                    aria-label="{{#str}} attachimage, block_matrixchat {{/str}}">
+    {{#canpost}}
+    <div class="block_matrixchat-headertools" data-region="header-tools">
+        {{#uploadenabled}}
+            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-image"
+                    aria-label="{{#str}} attachimage, block_matrixchat {{/str}}" title="{{#str}} attachimage, block_matrixchat {{/str}}">
                 {{#pix}} e/insert_edit_image, core {{/pix}}
             </button>
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-file" disabled
-                    aria-label="{{#str}} attachfile, block_matrixchat {{/str}}">
+            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-file"
+                    aria-label="{{#str}} attachfile, block_matrixchat {{/str}}" title="{{#str}} attachfile, block_matrixchat {{/str}}">
                 {{#pix}} e/insert_file, core {{/pix}}
             </button>
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="emoji" disabled
-                    aria-label="{{#str}} insertemoji, block_matrixchat {{/str}}">
+        {{/uploadenabled}}
+        {{#emojienabled}}
+            <button type="button" class="btn btn-link btn-sm p-1" data-action="toggle-emoji-picker" aria-expanded="false"
+                    aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
                 {{#pix}} e/emoticons, core {{/pix}}
             </button>
-        </div>
-    {{/mediaenabled}}
+        {{/emojienabled}}
+    </div>
+    {{/canpost}}
 </div>

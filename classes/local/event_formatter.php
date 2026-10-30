@@ -135,12 +135,16 @@ class event_formatter {
 
         $redacted = isset($unsigned['redacted_because']) || empty($content);
         [$kind, $html] = $redacted ? [self::KIND_REDACTED, ''] : $this->format_content($content);
+        $media = $redacted ? null : $this->format_media($eventid, $content);
+        if ($media !== null) {
+            $html = '';
+        }
 
         $user = $users[$sender] ?? null;
         $member = $this->members[$sender] ?? null;
         $isown = $this->ownmatrixid !== null && $sender === $this->ownmatrixid;
 
-        return [
+        $message = [
             'id' => $eventid,
             'kind' => $kind,
             'html' => $html,
@@ -161,6 +165,11 @@ class event_formatter {
             'txnid' => isset($unsigned['transaction_id']) && is_string($unsigned['transaction_id'])
                 ? $unsigned['transaction_id'] : null,
         ];
+        if ($media !== null) {
+            // Optional structures must be absent rather than null for the external API.
+            $message['media'] = $media;
+        }
+        return $message;
     }
 
     /**
@@ -191,6 +200,48 @@ class event_formatter {
             default:
                 return [self::KIND_UNSUPPORTED, s(get_string('unsupportedmessage', 'block_matrixchat'))];
         }
+    }
+
+    /**
+     * Describe the attachment of an image or file message.
+     *
+     * @param string $eventid The event id, needed for the proxy URL.
+     * @param array $content Event content.
+     * @return array|null Null when the message has no (valid, unencrypted) attachment.
+     */
+    protected function format_media(string $eventid, array $content): ?array {
+        $msgtype = is_string($content['msgtype'] ?? null) ? $content['msgtype'] : '';
+        if (!in_array($msgtype, ['m.image', 'm.file', 'm.audio', 'm.video'], true)) {
+            return null;
+        }
+        $mxc = is_string($content['url'] ?? null) ? $content['url'] : '';
+        if ($mxc === '' || media_manager::parse_mxc($mxc) === null) {
+            // Encrypted ("file" key) or malformed attachments keep the text placeholder.
+            return null;
+        }
+        $name = is_string($content['filename'] ?? null) && $content['filename'] !== ''
+            ? $content['filename']
+            : (is_string($content['body'] ?? null) ? $content['body'] : '');
+        $name = clean_filename($name) ?: 'file';
+        $info = is_array($content['info'] ?? null) ? $content['info'] : [];
+        $courseid = (int) $this->context->instanceid;
+        $isimage = $msgtype === 'm.image';
+
+        $url = media_manager::build_url($courseid, $eventid, $mxc, $name, false);
+        $thumburl = $isimage ? media_manager::build_url($courseid, $eventid, $mxc, $name, true) : null;
+        $size = (int) ($info['size'] ?? 0);
+
+        return [
+            'name' => $name,
+            'url' => $url ? $url->out(false) : '',
+            'thumburl' => $thumburl ? $thumburl->out(false) : '',
+            'isimage' => $isimage,
+            'mimetype' => is_string($info['mimetype'] ?? null) ? $info['mimetype'] : '',
+            'size' => $size,
+            'sizelabel' => $size > 0 ? display_size($size) : '',
+            'width' => (int) ($info['w'] ?? 0),
+            'height' => (int) ($info['h'] ?? 0),
+        ];
     }
 
     /**

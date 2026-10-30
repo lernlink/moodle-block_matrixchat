@@ -49,6 +49,12 @@ class chat_exception extends \moodle_exception {
     public const MESSAGETOOLONG = 'error:messagetoolong';
     /** @var string The pagination cursor is malformed. */
     public const INVALIDCURSOR = 'error:invalidcursor';
+    /** @var string The uploaded file exceeds the limit. */
+    public const FILETOOLARGE = 'error:filetoolarge';
+    /** @var string The uploaded file type is not allowed. */
+    public const FILETYPENOTALLOWED = 'error:filetypenotallowed';
+    /** @var string The upload failed. */
+    public const UPLOADFAILED = 'error:uploadfailed';
 
     /**
      * Constructor.

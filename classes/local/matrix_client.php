@@ -41,6 +41,10 @@ class matrix_client {
     public const ERRCODE_UNKNOWN_TOKEN = 'M_UNKNOWN_TOKEN';
     /** @var string Matrix error code returned for forbidden actions. */
     public const ERRCODE_FORBIDDEN = 'M_FORBIDDEN';
+    /** @var string Matrix error code returned for endpoints the server does not know. */
+    public const ERRCODE_UNRECOGNIZED = 'M_UNRECOGNIZED';
+    /** @var int Seconds to wait for a media download or upload. */
+    public const DOWNLOAD_TIMEOUT = 60;
 
     /** @var http_client|null HTTP client injected for unit tests. */
     protected static ?http_client $testclient = null;
@@ -240,6 +244,149 @@ class matrix_client {
     }
 
     /**
+     * Fetch a single event of a room.
+     *
+     * @param string $token User access token.
+     * @param string $roomid The room id.
+     * @param string $eventid The event id.
+     * @return array The raw event.
+     * @throws chat_exception
+     */
+    public function get_event(string $token, string $roomid, string $eventid): array {
+        return $this->request(
+            'GET',
+            '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/event/' . rawurlencode($eventid),
+            $token,
+        );
+    }
+
+    /**
+     * Maximum upload size accepted by the homeserver, in bytes.
+     *
+     * @param string $token User access token.
+     * @return int|null Null when the server does not announce a limit.
+     */
+    public function get_media_config(string $token): ?int {
+        try {
+            $data = $this->request('GET', '/_matrix/client/v1/media/config', $token);
+        } catch (matrix_api_exception $e) {
+            if (!$e->is_unrecognized()) {
+                throw $e;
+            }
+            // Homeserver without authenticated media (spec < 1.11).
+            $data = $this->request('GET', '/_matrix/media/v3/config', $token);
+        }
+        $size = $data['m.upload.size'] ?? null;
+        return is_int($size) && $size > 0 ? $size : null;
+    }
+
+    /**
+     * Upload content to the media repository.
+     *
+     * @param string $token User access token.
+     * @param string $content The raw file content.
+     * @param string $mimetype The content type.
+     * @param string $filename The file name.
+     * @return string The mxc:// URI.
+     * @throws chat_exception
+     */
+    public function upload_media(string $token, string $content, string $mimetype, string $filename): string {
+        $response = $this->send('POST', '/_matrix/media/v3/upload', $token, [
+            'query' => ['filename' => $filename],
+            'headers' => ['Content-Type' => $mimetype],
+            'body' => $content,
+        ]);
+        $data = $this->decode($response, 'POST /_matrix/media/v3/upload');
+        if (empty($data['content_uri']) || !is_string($data['content_uri'])) {
+            throw new chat_exception(chat_exception::MATRIXERROR, 'missing content_uri');
+        }
+        return $data['content_uri'];
+    }
+
+    /**
+     * Download media (or a thumbnail of it) from the media repository.
+     *
+     * Uses the authenticated media endpoints (spec 1.11) and falls back to the
+     * legacy ones for older homeservers.
+     *
+     * @param string $token User access token.
+     * @param string $server The server name part of the mxc URI.
+     * @param string $mediaid The media id part of the mxc URI.
+     * @param int|null $thumbwidth Thumbnail width, null for the original.
+     * @param int|null $thumbheight Thumbnail height, null for the original.
+     * @return ResponseInterface A streamed response with status 2xx.
+     * @throws chat_exception
+     */
+    public function download_media(
+        string $token,
+        string $server,
+        string $mediaid,
+        ?int $thumbwidth = null,
+        ?int $thumbheight = null,
+    ): ResponseInterface {
+        $suffix = rawurlencode($server) . '/' . rawurlencode($mediaid);
+        $options = ['stream' => true, 'timeout' => self::DOWNLOAD_TIMEOUT];
+        if ($thumbwidth !== null && $thumbheight !== null) {
+            $options['query'] = ['width' => $thumbwidth, 'height' => $thumbheight, 'method' => 'scale'];
+            $paths = ['/_matrix/client/v1/media/thumbnail/' . $suffix, '/_matrix/media/v3/thumbnail/' . $suffix];
+        } else {
+            $paths = ['/_matrix/client/v1/media/download/' . $suffix, '/_matrix/media/v3/download/' . $suffix];
+        }
+
+        $response = $this->send('GET', $paths[0], $token, $options);
+        if ($response->getStatusCode() === 404 && $this->is_unrecognized_response($response)) {
+            $response = $this->send('GET', $paths[1], $token, $options);
+        }
+        $status = $response->getStatusCode();
+        if ($status < 200 || $status >= 300) {
+            $this->decode($response, 'GET ' . $paths[0]);
+        }
+        return $response;
+    }
+
+    /**
+     * Fetch the user's fully read marker of a room.
+     *
+     * @param string $token User access token.
+     * @param string $matrixuserid The user's Matrix id.
+     * @param string $roomid The room id.
+     * @return string|null The event id, or null when none is set.
+     */
+    public function get_read_marker(string $token, string $matrixuserid, string $roomid): ?string {
+        try {
+            $data = $this->request(
+                'GET',
+                '/_matrix/client/v3/user/' . rawurlencode($matrixuserid) . '/rooms/' . rawurlencode($roomid)
+                    . '/account_data/m.fully_read',
+                $token,
+            );
+        } catch (matrix_api_exception $e) {
+            if ($e->httpstatus === 404) {
+                return null;
+            }
+            throw $e;
+        }
+        return isset($data['event_id']) && is_string($data['event_id']) ? $data['event_id'] : null;
+    }
+
+    /**
+     * Set the fully read marker and send a read receipt.
+     *
+     * @param string $token User access token.
+     * @param string $roomid The room id.
+     * @param string $eventid The event id read up to.
+     */
+    public function set_read_marker(string $token, string $roomid, string $eventid): void {
+        $this->request(
+            'POST',
+            '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/read_markers',
+            $token,
+            [],
+            ['m.fully_read' => $eventid, 'm.read' => $eventid],
+        );
+    }
+
+    /**
      * Perform a request and decode the JSON response.
      *
      * @param string $method HTTP method.
@@ -251,29 +398,48 @@ class matrix_client {
      * @throws chat_exception On transport errors and non-2xx responses.
      */
     public function request(string $method, string $path, string $token, array $query = [], $body = null): array {
-        $options = [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $token,
-                'Accept' => 'application/json',
-            ],
-            'http_errors' => false,
-            'connect_timeout' => self::CONNECT_TIMEOUT,
-            'timeout' => self::REQUEST_TIMEOUT,
-        ];
+        $options = ['headers' => ['Accept' => 'application/json']];
         if (!empty($query)) {
             $options['query'] = $query;
         }
         if ($body !== null) {
             $options['json'] = $body;
         }
+        return $this->decode($this->send($method, $path, $token, $options), $method . ' ' . $path);
+    }
+
+    /**
+     * Perform a request and return the raw response.
+     *
+     * @param string $method HTTP method.
+     * @param string $path Path starting with a slash.
+     * @param string $token Bearer token.
+     * @param array $options Guzzle request options (headers are merged with the authorization header).
+     * @return ResponseInterface
+     * @throws chat_exception On transport errors.
+     */
+    protected function send(string $method, string $path, string $token, array $options = []): ResponseInterface {
+        $options['headers'] = array_merge(['Authorization' => 'Bearer ' . $token], $options['headers'] ?? []);
+        $options['http_errors'] = false;
+        $options['connect_timeout'] = self::CONNECT_TIMEOUT;
+        $options['timeout'] = $options['timeout'] ?? self::REQUEST_TIMEOUT;
 
         try {
-            $response = $this->http->request($method, $this->serverurl . $path, $options);
+            return $this->http->request($method, $this->serverurl . $path, $options);
         } catch (TransferException $e) {
             throw new chat_exception(chat_exception::UNREACHABLE, null, $e->getMessage());
         }
+    }
 
-        return $this->decode($response, $method . ' ' . $path);
+    /**
+     * Whether a response is a Matrix M_UNRECOGNIZED error (endpoint unknown to the server).
+     *
+     * @param ResponseInterface $response The response.
+     * @return bool
+     */
+    protected function is_unrecognized_response(ResponseInterface $response): bool {
+        $data = json_decode((string) $response->getBody(), true);
+        return is_array($data) && ($data['errcode'] ?? '') === self::ERRCODE_UNRECOGNIZED;
     }
 
     /**

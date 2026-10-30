@@ -133,7 +133,7 @@ final class event_formatter_test extends \advanced_testcase {
      */
     public function test_special_events(): void {
         $this->resetAfterTest();
-        [$formatter] = $this->make_formatter();
+        [$formatter, $course] = $this->make_formatter();
 
         $redacted = $formatter->format_event([
             'type' => 'm.room.message',
@@ -163,13 +163,43 @@ final class event_formatter_test extends \advanced_testcase {
         $this->assertSame('Newest', $formatted['html']);
         $this->assertNull($formatted['replaces']);
 
+        // Attachments without a usable mxc URI (e.g. encrypted) keep the text placeholder.
         $image = $formatter->format_event($this->text_event('$img', '@a:example.org', 'cat.png', 1, ['msgtype' => 'm.image']));
         $this->assertSame(event_formatter::KIND_IMAGE, $image['kind']);
         $this->assertSame(get_string('imagemessage', 'block_matrixchat'), $image['html']);
+        $this->assertArrayNotHasKey('media', $image);
 
         $file = $formatter->format_event($this->text_event('$f', '@a:example.org', 'a<b>.pdf', 1, ['msgtype' => 'm.file']));
         $this->assertSame(event_formatter::KIND_FILE, $file['kind']);
         $this->assertSame('[File: a&lt;b&gt;.pdf]', $file['html']);
+        $this->assertArrayNotHasKey('media', $file);
+
+        // Attachments with an mxc URI are described for the media proxy.
+        $image = $formatter->format_event($this->text_event('$img2', '@a:example.org', 'cat.png', 1, [
+            'msgtype' => 'm.image',
+            'url' => 'mxc://matrix.example.org/cat',
+            'info' => ['mimetype' => 'image/png', 'size' => 2048, 'w' => 640, 'h' => 480],
+        ]));
+        $this->assertSame('', $image['html']);
+        $this->assertTrue($image['media']['isimage']);
+        $this->assertSame('cat.png', $image['media']['name']);
+        $this->assertSame(640, $image['media']['width']);
+        $this->assertSame(display_size(2048), $image['media']['sizelabel']);
+        $this->assertStringContainsString('media.php', $image['media']['url']);
+        $this->assertStringContainsString('thumb=1', $image['media']['thumburl']);
+        $this->assertStringContainsString('event=%24img2', $image['media']['url']);
+        $this->assertStringContainsString('course=' . $course->id, $image['media']['url']);
+
+        $file = $formatter->format_event($this->text_event('$f2', '@a:example.org', 'a<b>.pdf', 1, [
+            'msgtype' => 'm.file',
+            'filename' => 'notes.pdf',
+            'url' => 'mxc://matrix.example.org/pdf',
+            'info' => ['mimetype' => 'application/pdf'],
+        ]));
+        $this->assertFalse($file['media']['isimage']);
+        $this->assertSame('notes.pdf', $file['media']['name']);
+        $this->assertSame('', $file['media']['thumburl']);
+        $this->assertSame('', $file['media']['sizelabel']);
 
         $weird = $formatter->format_event($this->text_event('$w', '@a:example.org', 'x', 1, ['msgtype' => 'm.location']));
         $this->assertSame(event_formatter::KIND_UNSUPPORTED, $weird['kind']);

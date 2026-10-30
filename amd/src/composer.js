@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The message composer: input handling, send button state and expand toggle.
+ * The message composer: input handling, send button state, expand toggle and emoji picker.
  *
  * Enter sends, Shift+Enter inserts a line break. The send button is disabled
  * while the input is empty or whitespace only.
@@ -24,10 +24,14 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import initialiseEmojiPicker from 'core/emoji/picker';
+
 const SELECTORS = {
     INPUT: '[data-region="input"]',
     SEND: '[data-action="send"]',
     EXPAND: '[data-action="toggle-expand"]',
+    EMOJI_CONTAINER: '[data-region="emoji-picker-container"]',
+    EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
 };
 
 const CLASSES = {
@@ -40,12 +44,16 @@ export default class Composer {
      * @param {Object} options
      * @param {number} options.maxLength Maximum message length.
      * @param {Function} options.onSend Called with the trimmed body; returns a promise.
+     * @param {HTMLElement} [options.root] Element containing all emoji toggle buttons (defaults to the form).
      */
-    constructor(form, {maxLength, onSend}) {
+    constructor(form, {maxLength, onSend, root = null}) {
         this.form = form;
+        this.root = root || form;
         this.input = form.querySelector(SELECTORS.INPUT);
         this.sendButton = form.querySelector(SELECTORS.SEND);
         this.expandButton = form.querySelector(SELECTORS.EXPAND);
+        this.emojiContainer = form.querySelector(SELECTORS.EMOJI_CONTAINER);
+        this.emojiInitialised = false;
         this.maxLength = maxLength;
         this.onSend = onSend;
 
@@ -57,6 +65,15 @@ export default class Composer {
         this.input.addEventListener('keydown', (event) => this.handleKeydown(event));
         if (this.expandButton) {
             this.expandButton.addEventListener('click', () => this.toggleExpand());
+        }
+        if (this.emojiContainer) {
+            document.addEventListener('click', (event) => this.handleDocumentClick(event));
+            this.emojiContainer.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    this.hideEmojiPicker();
+                    this.input.focus();
+                }
+            });
         }
         this.updateSendState();
     }
@@ -100,6 +117,7 @@ export default class Composer {
         }
         this.input.value = '';
         this.updateSendState();
+        this.hideEmojiPicker();
         this.input.focus();
         this.onSend(body);
     }
@@ -119,6 +137,93 @@ export default class Composer {
     }
 
     /**
+     * Show or hide the emoji picker.
+     */
+    toggleEmojiPicker() {
+        if (!this.emojiContainer) {
+            return;
+        }
+        if (this.emojiContainer.classList.contains('d-none')) {
+            this.showEmojiPicker();
+        } else {
+            this.hideEmojiPicker();
+            this.input.focus();
+        }
+    }
+
+    /**
+     * Show the emoji picker, initialising it on first use.
+     */
+    showEmojiPicker() {
+        if (!this.emojiInitialised) {
+            initialiseEmojiPicker(this.emojiContainer, (emoji) => {
+                this.insertAtCursor(emoji);
+                this.hideEmojiPicker();
+                this.input.focus();
+            });
+            this.emojiInitialised = true;
+        }
+        this.emojiContainer.classList.remove('d-none');
+        this.setEmojiToggleState(true);
+        const search = this.emojiContainer.querySelector('input');
+        if (search) {
+            search.focus();
+        }
+    }
+
+    /**
+     * Hide the emoji picker.
+     */
+    hideEmojiPicker() {
+        if (!this.emojiContainer || this.emojiContainer.classList.contains('d-none')) {
+            return;
+        }
+        this.emojiContainer.classList.add('d-none');
+        this.setEmojiToggleState(false);
+    }
+
+    /**
+     * Update aria-expanded on every emoji toggle button of the block.
+     *
+     * @param {boolean} expanded
+     */
+    setEmojiToggleState(expanded) {
+        this.root.querySelectorAll(SELECTORS.EMOJI_TOGGLE).forEach((button) => {
+            button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+    }
+
+    /**
+     * Close the picker when clicking outside of it and its toggles.
+     *
+     * @param {MouseEvent} event
+     */
+    handleDocumentClick(event) {
+        if (this.emojiContainer.classList.contains('d-none')) {
+            return;
+        }
+        if (event.target.closest(SELECTORS.EMOJI_CONTAINER) || event.target.closest(SELECTORS.EMOJI_TOGGLE)) {
+            return;
+        }
+        this.hideEmojiPicker();
+    }
+
+    /**
+     * Insert text at the cursor position of the input.
+     *
+     * @param {string} text
+     */
+    insertAtCursor(text) {
+        const start = this.input.selectionStart ?? this.input.value.length;
+        const end = this.input.selectionEnd ?? start;
+        const value = this.input.value;
+        this.input.value = value.slice(0, start) + text + value.slice(end);
+        const position = start + text.length;
+        this.input.setSelectionRange(position, position);
+        this.updateSendState();
+    }
+
+    /**
      * Enable or disable the whole composer.
      *
      * @param {boolean} enabled
@@ -129,6 +234,7 @@ export default class Composer {
             this.updateSendState();
         } else {
             this.sendButton.disabled = true;
+            this.hideEmojiPicker();
         }
     }
 }

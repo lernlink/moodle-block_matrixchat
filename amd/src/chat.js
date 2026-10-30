@@ -31,6 +31,7 @@ import * as Repository from './repository';
 import Poller from './poller';
 import Composer from './composer';
 import MessageList from './messagelist';
+import Uploader from './uploader';
 
 const SELECTORS = {
     LOG: '[data-region="log"]',
@@ -45,7 +46,14 @@ const SELECTORS = {
     RETRY_LOAD: '[data-action="retry-load"]',
     RETRY_SEND: '[data-action="retry"]',
     MESSAGE: '[data-region="message"]',
+    FILE_INPUT: '[data-region="file-input"]',
+    ATTACH_IMAGE: '[data-action="attach-image"]',
+    ATTACH_FILE: '[data-action="attach-file"]',
+    EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
 };
+
+/** Milliseconds to wait before sending a read marker. */
+const READ_MARKER_DELAY = 1500;
 
 /** Error codes that describe a permanent state rather than a transient failure. */
 const PERMANENT_ERRORS = {
@@ -78,12 +86,25 @@ class Chat {
         this.hasOlder = false;
         this.loadingHistory = false;
         this.pending = new Map();
+        this.readMarker = null;
+        this.lastMarked = null;
+        this.markTimer = null;
         this.poller = new Poller(() => this.poll(), {interval: config.pollInterval * 1000});
 
         const composerForm = root.querySelector(SELECTORS.COMPOSER);
         this.composer = composerForm ? new Composer(composerForm, {
             maxLength: config.maxLength,
             onSend: (body) => this.send(body),
+            root,
+        }) : null;
+
+        const fileInput = root.querySelector(SELECTORS.FILE_INPUT);
+        this.uploader = (config.uploadEnabled && fileInput) ? new Uploader(fileInput, {
+            uploadUrl: config.uploadUrl,
+            courseId: config.courseId,
+            maxBytes: config.maxUploadBytes,
+            onFile: (file) => this.sendFile(file),
+            onTooLarge: () => this.showTooLarge(),
         }) : null;
 
         this.registerEvents();
@@ -110,12 +131,30 @@ class Chat {
             if (event.target.closest(SELECTORS.NEW_MESSAGES)) {
                 this.list.scrollToBottom();
                 this.hideNewMessages();
+                return;
+            }
+            if (event.target.closest(SELECTORS.EMOJI_TOGGLE) && this.composer) {
+                this.composer.toggleEmojiPicker();
+                return;
+            }
+            if (event.target.closest(SELECTORS.ATTACH_IMAGE) && this.uploader) {
+                this.uploader.pick(true);
+                return;
+            }
+            if (event.target.closest(SELECTORS.ATTACH_FILE) && this.uploader) {
+                this.uploader.pick(false);
             }
         });
 
         this.log.addEventListener('scroll', () => {
             if (this.list.isAtBottom()) {
                 this.hideNewMessages();
+                this.scheduleMarkRead();
+            }
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                this.scheduleMarkRead();
             }
         });
 
@@ -144,15 +183,22 @@ class Chat {
             this.before = result.before || null;
             this.since = result.since || null;
             this.hasOlder = this.before !== null;
+            this.readMarker = result.readmarker || null;
 
             this.clearState();
             this.list.container.innerHTML = '';
             this.list.knownIds.clear();
             await this.list.append(result.messages);
-            this.list.scrollToBottom();
+            const unread = await this.list.insertUnreadSeparator(this.readMarker);
+            if (unread) {
+                this.list.scrollTo(unread);
+            } else {
+                this.list.scrollToBottom();
+            }
             if (!result.messages.length) {
                 await this.showState('nomessages', 'secondary');
             }
+            this.scheduleMarkRead();
             if (this.observer && this.hasOlder) {
                 this.observer.observe(this.root.querySelector(SELECTORS.SENTINEL));
             }
@@ -255,9 +301,113 @@ class Chat {
         }
         if (atBottom || fresh.every((message) => message.isown)) {
             this.list.scrollToBottom();
+            this.scheduleMarkRead();
         } else {
             this.showNewMessages();
         }
+    }
+
+    /**
+     * Send the read marker once the newest message has been visible for a moment.
+     */
+    scheduleMarkRead() {
+        if (this.markTimer !== null) {
+            clearTimeout(this.markTimer);
+        }
+        this.markTimer = setTimeout(() => {
+            this.markTimer = null;
+            this.markRead();
+        }, READ_MARKER_DELAY);
+    }
+
+    /**
+     * Set the read marker to the newest shown message if the user can see it.
+     *
+     * @returns {Promise<void>}
+     */
+    async markRead() {
+        if (document.hidden || !this.list.isAtBottom()) {
+            return;
+        }
+        const eventId = this.list.lastConfirmedEventId();
+        if (!eventId || eventId === this.lastMarked) {
+            return;
+        }
+        this.lastMarked = eventId;
+        try {
+            await Repository.markRead(this.config.courseId, eventId);
+        } catch (error) {
+            // Receipts are best effort.
+            this.lastMarked = null;
+        }
+    }
+
+    /**
+     * Upload a file with optimistic rendering.
+     *
+     * @param {File} file
+     * @returns {Promise<void>}
+     */
+    async sendFile(file) {
+        const txnId = this.createTxnId();
+        const localId = `local-${txnId}`;
+        const now = Math.floor(Date.now() / 1000);
+        const isImage = file.type.startsWith('image/');
+        const message = {
+            id: localId,
+            kind: isImage ? 'image' : 'file',
+            html: '',
+            media: {
+                name: file.name,
+                url: '#',
+                thumburl: isImage ? URL.createObjectURL(file) : '',
+                isimage: isImage,
+                sizelabel: this.formatSize(file.size),
+                width: 0,
+                height: 0,
+            },
+            timestamp: now,
+            datetime: new Date(now * 1000).toISOString(),
+            timelabel: new Date(now * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
+            daykey: this.lastDayKey() || new Date().toISOString().slice(0, 10),
+            daylabel: '',
+            sender: {matrixid: 'self', userid: 0, name: '', avatarurl: ''},
+            isown: true,
+            edited: false,
+            state: 'uploading',
+        };
+        this.pending.set(txnId, {localId, file});
+        this.clearState();
+        await this.list.append([message]);
+        this.list.scrollToBottom();
+        await this.transmit(txnId);
+    }
+
+    /**
+     * Tell the user the chosen file exceeds the limit.
+     *
+     * @returns {Promise<void>}
+     */
+    async showTooLarge() {
+        const text = await getString('error:filetoolarge', 'block_matrixchat', this.formatSize(this.config.maxUploadBytes));
+        await this.showState('toolarge', 'warning', false, text);
+        this.stateRegion.dataset.transient = '1';
+    }
+
+    /**
+     * Human readable file size.
+     *
+     * @param {number} bytes
+     * @returns {string}
+     */
+    formatSize(bytes) {
+        if (bytes >= 1048576) {
+            return `${(bytes / 1048576).toFixed(1)} MB`;
+        }
+        if (bytes >= 1024) {
+            return `${Math.round(bytes / 1024)} KB`;
+        }
+        return `${bytes} B`;
     }
 
     /**
@@ -299,10 +449,11 @@ class Chat {
      */
     async retry(localId) {
         const txnId = localId.replace(/^local-/, '');
-        if (!this.pending.has(txnId)) {
+        const entry = this.pending.get(txnId);
+        if (!entry) {
             return;
         }
-        this.list.markSending(localId);
+        this.list.markSending(localId, Boolean(entry.file));
         await this.transmit(txnId);
     }
 
@@ -319,7 +470,9 @@ class Chat {
         }
         const pending = new Pending('block_matrixchat/chat:send');
         try {
-            const result = await Repository.sendMessage(this.config.courseId, entry.body, txnId);
+            const result = entry.file
+                ? await this.uploader.upload(entry.file, txnId)
+                : await Repository.sendMessage(this.config.courseId, entry.body, txnId);
             if (this.pending.has(txnId)) {
                 this.list.confirm(entry.localId, result.eventid);
                 this.pending.delete(txnId);
@@ -329,6 +482,16 @@ class Chat {
         } catch (error) {
             if (error && PERMANENT_ERRORS[error.errorcode]) {
                 await this.showError(error, false);
+            } else if (error && error.errorcode && error.errorcode.startsWith('error:file')) {
+                // Validation errors of uploads are final: drop the message and explain.
+                await this.showState('upload', 'warning', false, error.message);
+                this.stateRegion.dataset.transient = '1';
+                const element = this.list.find(entry.localId);
+                if (element) {
+                    element.remove();
+                }
+                this.pending.delete(txnId);
+                return;
             }
             await this.list.markFailed(entry.localId);
         } finally {
@@ -487,6 +650,9 @@ class Chat {
  * @param {number} config.pageSize
  * @param {number} config.maxLength
  * @param {boolean} config.canPost
+ * @param {boolean} config.uploadEnabled
+ * @param {string} config.uploadUrl
+ * @param {number} config.maxUploadBytes
  */
 export const init = (config) => {
     const root = document.getElementById(config.rootId);

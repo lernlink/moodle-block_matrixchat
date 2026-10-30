@@ -68,6 +68,28 @@ expires five minutes before the Synapse `valid_until_ms`. A `401` or
 `M_UNKNOWN_TOKEN` answer drops the entry and retries the call once. The admin
 setting *User token lifetime* (default 24 h) controls `valid_until_ms`.
 
+### 3.4 Media
+
+Synapse serves media only with an access token (authenticated media, spec
+1.11, `/_matrix/client/v1/media/...`). `media.php` resolves the course room,
+fetches the referenced event with the user's token (`GET /rooms/{room}/event/{id}`,
+which Synapse refuses for rooms the user is not in), checks that the event's
+`url` or `info.thumbnail_url` equals the requested `mxc://` URI and only then
+streams `/download` or `/thumbnail`. Legacy `/_matrix/media/v3/...` endpoints
+are used when the server answers `M_UNRECOGNIZED`. Verified media are
+remembered per session for an hour.
+
+Uploads go to `POST /_matrix/media/v3/upload` with the user's token, then an
+`m.image` (with `info.w/h` from `getimagesize`) or `m.file` event is sent
+with the same transaction id mechanism as text. The size limit is
+`min(plugin setting, $CFG->maxbytes, homeserver m.upload.size)`.
+
+### 3.5 Read marker
+
+`GET /user/{id}/rooms/{room}/account_data/m.fully_read` provides the event id
+shown as the "Unread messages" line; `POST /rooms/{room}/read_markers` sets
+both `m.fully_read` and `m.read`, so Element shows the same read state.
+
 ## 4. Synapse behaviour worth knowing
 
 - `/messages` includes `end` even on the first page of a short room. The start

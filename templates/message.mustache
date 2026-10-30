@@ -31,6 +31,7 @@
     * isown - Whether the current user sent it.
     * grouped - Whether avatar and name are hidden (same sender as the previous message).
     * edited - Whether the message was edited.
+    * media - Optional attachment: name, url, thumburl, isimage, sizelabel, width, height.
     * redacted - Whether the message was deleted on the homeserver.
     * state - Optional: "sending" or "failed".
     * sending - Whether the message is being sent.
@@ -72,12 +73,32 @@
             <time class="block_matrixchat-time text-muted" datetime="{{datetime}}">{{timelabel}}</time>
         </div>
         <div class="block_matrixchat-body" data-region="body">
-            {{^redacted}}{{{html}}}{{/redacted}}
+            {{^redacted}}
+                {{#media}}
+                    {{#isimage}}
+                        <a href="{{url}}" target="_blank" rel="noopener" class="block_matrixchat-media block_matrixchat-media-image d-inline-block"
+                           aria-label="{{#str}} openimage, block_matrixchat {{/str}}">
+                            <img src="{{thumburl}}" alt="{{#str}} imageof, block_matrixchat, {{name}} {{/str}}" loading="lazy"
+                                 {{#width}}width="{{width}}"{{/width}} {{#height}}height="{{height}}"{{/height}}>
+                        </a>
+                    {{/isimage}}
+                    {{^isimage}}
+                        <a href="{{url}}" class="block_matrixchat-media block_matrixchat-media-file d-inline-flex align-items-center"
+                           download="{{name}}" aria-label="{{#str}} download, block_matrixchat, {{name}} {{/str}}">
+                            {{#pix}} e/insert_file, core {{/pix}}
+                            <span class="block_matrixchat-filename">{{name}}</span>
+                            {{#sizelabel}}<span class="block_matrixchat-filesize small text-muted ml-1 ms-1">({{sizelabel}})</span>{{/sizelabel}}
+                        </a>
+                    {{/isimage}}
+                {{/media}}
+                {{^media}}{{{html}}}{{/media}}
+            {{/redacted}}
             {{#redacted}}<em class="text-muted">{{#str}} messagedeleted, block_matrixchat {{/str}}</em>{{/redacted}}
             {{#edited}}<span class="block_matrixchat-edited small text-muted"> {{#str}} edited, block_matrixchat {{/str}}</span>{{/edited}}
         </div>
         <div class="block_matrixchat-status small" data-region="status">
             {{#sending}}<span class="text-muted">{{#str}} messagestate:sending, block_matrixchat {{/str}}</span>{{/sending}}
+            {{#uploading}}<span class="text-muted">{{#str}} messagestate:uploading, block_matrixchat {{/str}}</span>{{/uploading}}
             {{#failed}}
                 <span class="text-danger">{{#str}} failedtosend, block_matrixchat {{/str}}</span>
                 <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="retry">{{#str}} retry, block_matrixchat {{/str}}</button>

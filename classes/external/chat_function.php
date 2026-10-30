@@ -76,6 +76,17 @@ abstract class chat_function extends external_api {
             ]),
             'isown' => new external_value(PARAM_BOOL, 'Whether the current user sent the message'),
             'edited' => new external_value(PARAM_BOOL, 'Whether the message has been edited'),
+            'media' => new external_single_structure([
+                'name' => new external_value(PARAM_FILE, 'File name'),
+                'url' => new external_value(PARAM_URL, 'Download URL through the Moodle media proxy'),
+                'thumburl' => new external_value(PARAM_URL, 'Thumbnail URL for images, empty otherwise'),
+                'isimage' => new external_value(PARAM_BOOL, 'Whether the attachment is an image'),
+                'mimetype' => new external_value(PARAM_RAW, 'Content type as announced by the sender'),
+                'size' => new external_value(PARAM_INT, 'Size in bytes, 0 when unknown'),
+                'sizelabel' => new external_value(PARAM_TEXT, 'Human readable size'),
+                'width' => new external_value(PARAM_INT, 'Image width, 0 when unknown'),
+                'height' => new external_value(PARAM_INT, 'Image height, 0 when unknown'),
+            ], 'Attachment of image and file messages', VALUE_OPTIONAL),
             'replaces' => new external_value(PARAM_RAW, 'Event id this edit replaces, or null', VALUE_OPTIONAL),
             'txnid' => new external_value(PARAM_RAW, 'Transaction id when sent by this user session', VALUE_OPTIONAL),
         ]);

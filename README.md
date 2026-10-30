@@ -47,6 +47,12 @@ of the message area (default 520px in side regions, 70vh in content regions).
 | User enrolled but the provider has not created the Matrix account yet | "The chat is being set up. Please try again later." |
 | Homeserver unreachable | Error with a "Try again" button; polling backs off up to five minutes. |
 
+Participants can attach images and files (capability
+`block/matrixchat:upload`, size and type limits in the settings); images show
+as thumbnails, files as download links. An emoji picker sits next to the
+composer. On opening the chat an "Unread messages" line marks where you left
+off, and a read receipt is sent once the newest message is on screen.
+
 Messages of other participants show avatar and name; consecutive messages of
 the same sender within five minutes are grouped. Own messages have a muted
 background. Days are separated by a date line. Enter sends, Shift+Enter adds
@@ -74,6 +80,7 @@ branding and the Boost dark mode apply. All elements carry stable
 | `block/matrixchat:addinstance` | editingteacher, manager |
 | `block/matrixchat:view` | student, teacher, editingteacher, manager |
 | `block/matrixchat:post` | student, teacher, editingteacher, manager |
+| `block/matrixchat:upload` | student, teacher, editingteacher, manager |
 
 Viewing additionally requires an active enrolment in the course; the
 capability alone (e.g. for site administrators) is not enough.
@@ -86,13 +93,21 @@ resolved on the server from the course; cursors are opaque pagination tokens.
 - `block_matrixchat_get_messages(courseid, before, limit)`
 - `block_matrixchat_get_updates(courseid, since)`
 - `block_matrixchat_send_message(courseid, body, txnid)`
+- `block_matrixchat_mark_read(courseid, eventid)`
+
+Two plain endpoints complement them: `upload.php` (multipart POST with
+sesskey, answers JSON like a web service) and `media.php` (streams an
+attachment after verifying that the given event of the course room references
+it).
 
 ## Privacy
 
 Moodle stores no messages. Matrix is the source of truth; export and deletion
 of message content happen on the homeserver. The block keeps only short-lived
 caches: encrypted per-user access tokens (application cache, lifetime from
-the setting) and the joined member list of a room (five minutes). The privacy
+the setting), the joined member list of a room (five minutes), the
+homeserver upload limit and, per session, which attachments were verified.
+Uploaded files go straight to the Matrix media repository. The privacy
 provider declares the homeserver as an external location. Course backup and
 restore do not include chat content.
 
@@ -108,6 +123,11 @@ restore do not include chat content.
 - Message HTML from the homeserver is sanitised with `clean_text()`; plain
   text is escaped and auto-linked on the server. Templates escape everything
   else.
+- Attachments are fetched with the user's token after `media.php` has
+  confirmed that the event referencing the media belongs to the course room.
+  Only real images (checked with `getimagesize` on upload, known image types
+  on download) are shown inline; everything else is served as a download with
+  a generic content type and `nosniff`.
 - User tokens are encrypted with `\core\encryption` before caching and are
   requested with a limited `valid_until_ms`.
 
@@ -132,11 +152,11 @@ Unit tests mock the homeserver with Guzzle's `MockHandler`; see
 how the core provider behaves and how the local Synapse is set up;
 `docs/design-deviations.md` lists every difference from the Figma design.
 
-## Roadmap (phase 2)
+## Not implemented
 
-- Images and files (`m.image`, `m.file`) through an authenticated media proxy.
-- Emoji picker (core `core/emoji/picker`).
-- Read receipts and the "•••" menus once their content is defined.
+- The "•••" menus of the design are hidden until their content is defined.
+- Reactions, threads, replies, editing and deleting messages, moderation.
+- End-to-end encrypted rooms.
 
 ## Open questions for the client
 

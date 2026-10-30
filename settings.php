@@ -56,6 +56,27 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
     ));
 
+    $settings->add(new admin_setting_heading(
+        'block_matrixchat/uploadheading',
+        get_string('settings:uploadheading', 'block_matrixchat'),
+        get_string('settings:uploadheading_desc', 'block_matrixchat'),
+    ));
+
+    $settings->add(new admin_setting_configselect(
+        'block_matrixchat/maxuploadsize',
+        get_string('settings:maxuploadsize', 'block_matrixchat'),
+        get_string('settings:maxuploadsize_desc', 'block_matrixchat'),
+        \block_matrixchat\local\upload_manager::DEFAULT_MAX_BYTES,
+        get_max_upload_sizes($CFG->maxbytes),
+    ));
+
+    $settings->add(new admin_setting_filetypes(
+        'block_matrixchat/allowedfiletypes',
+        get_string('settings:allowedfiletypes', 'block_matrixchat'),
+        get_string('settings:allowedfiletypes_desc', 'block_matrixchat'),
+        \block_matrixchat\local\upload_manager::DEFAULT_FILETYPES,
+    ));
+
     $settings->add(new admin_setting_configtext(
         'block_matrixchat/tokenlifetime',
         get_string('settings:tokenlifetime', 'block_matrixchat'),

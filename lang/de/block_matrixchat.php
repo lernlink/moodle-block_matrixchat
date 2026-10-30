@@ -104,3 +104,23 @@ $string['error:notconfigured'] = 'Dieser Kurs hat keinen Matrix-Chatraum.';
 $string['error:notenrolled'] = 'Der Kurschat steht nur eingeschriebenen Teilnehmer/innen zur Verfügung.';
 $string['error:notmember'] = 'Sie sind kein Mitglied des Kurschatraums.';
 $string['error:tokenfailed'] = 'Für die aktuelle Nutzer/in konnte keine Matrix-Sitzung erzeugt werden.';
+
+// Phase 2: uploads, emoji picker, read marker.
+$string['matrixchat:upload'] = 'Bilder und Dateien in den Kurschat hochladen';
+$string['settings:uploadheading'] = 'Uploads';
+$string['settings:uploadheading_desc'] = 'Bilder und Dateien werden mit dem Konto der Nutzer/in in das Matrix-Medienrepository hochgeladen und nie in Moodle gespeichert. Nutzer/innen benötigen die Fähigkeit block/matrixchat:upload.';
+$string['settings:maxuploadsize'] = 'Maximale Upload-Größe';
+$string['settings:maxuploadsize_desc'] = 'Das Limit des Homeservers gilt zusätzlich, wenn es niedriger ist.';
+$string['settings:allowedfiletypes'] = 'Erlaubte Dateitypen';
+$string['settings:allowedfiletypes_desc'] = 'Dateitypen, die Teilnehmer/innen in den Chat hochladen dürfen.';
+$string['download'] = '{$a} herunterladen';
+$string['filesize'] = '{$a->name} ({$a->size})';
+$string['imageof'] = 'Bild: {$a}';
+$string['messagestate:uploading'] = 'Wird hochgeladen …';
+$string['openimage'] = 'Bild in voller Größe öffnen';
+$string['toggleemojipicker'] = 'Emoji-Auswahl ein-/ausblenden';
+$string['unreadseparator'] = 'Ungelesene Nachrichten';
+$string['error:filetoolarge'] = 'Die Datei ist größer als die erlaubten {$a}.';
+$string['error:filetypenotallowed'] = 'Der Dateityp von „{$a}“ ist im Chat nicht erlaubt.';
+$string['error:uploadfailed'] = 'Die Datei konnte nicht hochgeladen werden.';
+$string['privacy:metadata:matrix:file'] = 'Bilder und Dateien, die die Nutzer/in in den Kursraum hochlädt.';

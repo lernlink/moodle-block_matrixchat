@@ -59,8 +59,28 @@ Feature: Course chat block states
     When I am on the "C1" "Course" page logged in as "student1"
     Then I should see "Course chat" in the "My chat" "block"
     And "Write a message" "field" should exist in the "My chat" "block"
+    And "Attach an image" "button" should exist in the "My chat" "block"
+    And "Attach a file" "button" should exist in the "My chat" "block"
+    And "Toggle emoji picker" "button" should exist in the "My chat" "block"
     And I should see "The chat server cannot be reached" in the "My chat" "block"
     And "Try again" "button" should exist in the "My chat" "block"
+
+  @javascript
+  Scenario: Participants without the upload capability get no attachment buttons
+    Given the Matrix communication provider is configured with a fake homeserver
+    And the following Matrix course rooms exist:
+      | course | roomid             | roomname    |
+      | C1     | !room1:example.org | Course chat |
+    And the following users have Matrix accounts:
+      | user     | matrixuserid          |
+      | student1 | @student1:example.org |
+    And the following "permission overrides" exist:
+      | capability              | permission | role    | contextlevel | reference |
+      | block/matrixchat:upload | Prohibit   | student | Course       | C1        |
+    When I am on the "C1" "Course" page logged in as "student1"
+    Then "Write a message" "field" should exist in the "My chat" "block"
+    And "Attach an image" "button" should not exist in the "My chat" "block"
+    And "Toggle emoji picker" "button" should exist in the "My chat" "block"
 
   @javascript
   Scenario: The block title can be changed per instance

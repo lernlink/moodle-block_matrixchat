@@ -31,6 +31,7 @@ const SELECTORS = {
     MESSAGES: '[data-region="messages"]',
     MESSAGE: '[data-region="message"]',
     SEPARATOR: '[data-region="date-separator"]',
+    UNREAD: '[data-region="unread-separator"]',
     STATUS: '[data-region="status"]',
     BODY: '[data-region="body"]',
 };
@@ -38,6 +39,7 @@ const SELECTORS = {
 const CLASSES = {
     GROUPED: 'block_matrixchat-message-grouped',
     SENDING: 'block_matrixchat-message-sending',
+    UPLOADING: 'block_matrixchat-message-uploading',
     FAILED: 'block_matrixchat-message-failed',
 };
 
@@ -182,6 +184,68 @@ export default class MessageList {
     }
 
     /**
+     * Insert the "unread messages" line before the first message after an event.
+     *
+     * When the event is not shown (it is older than the loaded page) the line
+     * goes before the first message.
+     *
+     * @param {string|null} afterEventId Event id the user has read up to.
+     * @returns {Promise<HTMLElement|null>} The separator, or null when everything is read.
+     */
+    async insertUnreadSeparator(afterEventId) {
+        const existing = this.container.querySelector(SELECTORS.UNREAD);
+        if (existing) {
+            existing.remove();
+        }
+        let target = null;
+        const marker = afterEventId ? this.find(afterEventId) : null;
+        if (marker) {
+            let next = marker.nextElementSibling;
+            while (next && !next.matches(SELECTORS.MESSAGE)) {
+                next = next.nextElementSibling;
+            }
+            target = next;
+        } else if (afterEventId) {
+            target = this.firstMessageElement();
+        }
+        if (!target) {
+            return null;
+        }
+        const {html} = await Templates.renderForPromise('block_matrixchat/unread_separator', {});
+        const fragment = this.toFragment(html);
+        const separator = fragment.querySelector(SELECTORS.UNREAD);
+        // Keep the date line above the unread line when both precede the message.
+        const before = this.separatorBefore(target) || target;
+        this.container.insertBefore(fragment, before);
+        return separator;
+    }
+
+    /**
+     * Scroll so that an element inside the log is at the top of the visible area.
+     *
+     * @param {HTMLElement} element
+     */
+    scrollTo(element) {
+        this.log.scrollTop = Math.max(0, element.offsetTop - this.log.offsetTop - 8);
+    }
+
+    /**
+     * Event id of the newest confirmed message, or null.
+     *
+     * @returns {string|null}
+     */
+    lastConfirmedEventId() {
+        const all = this.container.querySelectorAll(SELECTORS.MESSAGE);
+        for (let i = all.length - 1; i >= 0; i--) {
+            const id = all[i].dataset.eventid;
+            if (id && !id.startsWith('local-')) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Replace a locally rendered message by the version received from the server.
      *
      * Server data carries the authoritative time labels and sender details.
@@ -221,7 +285,7 @@ export default class MessageList {
         if (!element) {
             return;
         }
-        element.classList.remove(CLASSES.SENDING);
+        element.classList.remove(CLASSES.SENDING, CLASSES.UPLOADING);
         element.classList.add(CLASSES.FAILED);
         const {html, js} = await Templates.renderForPromise('block_matrixchat/message', {
             id: localId, kind: 'text', html: '', sender: {}, failed: true,
@@ -239,14 +303,15 @@ export default class MessageList {
      * Mark a message as sending again (retry).
      *
      * @param {string} localId
+     * @param {boolean} [uploading=false] Whether it is a file upload.
      */
-    markSending(localId) {
+    markSending(localId, uploading = false) {
         const element = this.find(localId);
         if (!element) {
             return;
         }
         element.classList.remove(CLASSES.FAILED);
-        element.classList.add(CLASSES.SENDING);
+        element.classList.add(uploading ? CLASSES.UPLOADING : CLASSES.SENDING);
         const status = element.querySelector(SELECTORS.STATUS);
         if (status) {
             status.innerHTML = '';
@@ -311,6 +376,7 @@ export default class MessageList {
                 grouped,
                 redacted: message.kind === 'redacted',
                 sending: message.state === 'sending',
+                uploading: message.state === 'uploading',
                 failed: message.state === 'failed',
             });
             parts.push(rendered.html);

@@ -17,6 +17,7 @@
 namespace block_matrixchat\output;
 
 use block_matrixchat\local\course_chat;
+use block_matrixchat\local\upload_manager;
 use renderable;
 use renderer_base;
 use templatable;
@@ -68,8 +69,9 @@ class chat implements renderable, templatable {
             'height' => $this->height,
             'canpost' => $this->coursechat->can_post(),
             'maxlength' => course_chat::get_max_message_length(),
-            // Phase 2: media upload and emoji picker.
-            'mediaenabled' => false,
+            'uploadenabled' => $this->is_upload_enabled(),
+            'emojienabled' => true,
+            'sesskey' => sesskey(),
         ];
     }
 
@@ -92,6 +94,19 @@ class chat implements renderable, templatable {
             'pageSize' => (int) get_config('block_matrixchat', 'pagesize') ?: course_chat::DEFAULT_PAGE_SIZE,
             'maxLength' => course_chat::get_max_message_length(),
             'canPost' => $this->coursechat->can_post(),
+            'uploadEnabled' => $this->is_upload_enabled(),
+            'uploadUrl' => (new \moodle_url('/blocks/matrixchat/upload.php'))->out(false),
+            // The homeserver limit is checked server-side; the browser only pre-checks the plugin limit.
+            'maxUploadBytes' => (new upload_manager($this->coursechat))->get_max_bytes(false),
         ];
+    }
+
+    /**
+     * Whether the current user may upload files.
+     *
+     * @return bool
+     */
+    protected function is_upload_enabled(): bool {
+        return $this->coursechat->can_post() && $this->coursechat->can_upload();
     }
 }

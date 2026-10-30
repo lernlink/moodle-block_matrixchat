@@ -49,6 +49,18 @@ export const getUpdates = (courseId, since) => Ajax.call([{
 }])[0];
 
 /**
+ * Set the read marker of the room.
+ *
+ * @param {number} courseId
+ * @param {string} eventId
+ * @returns {Promise<Object>}
+ */
+export const markRead = (courseId, eventId) => Ajax.call([{
+    methodname: 'block_matrixchat_mark_read',
+    args: {courseid: courseId, eventid: eventId},
+}])[0];
+
+/**
  * Send a text message.
  *
  * @param {number} courseId

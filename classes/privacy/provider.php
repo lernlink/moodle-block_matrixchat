@@ -41,6 +41,7 @@ class provider implements \core_privacy\local\metadata\provider {
         $collection->add_external_location_link('matrix_homeserver', [
             'matrixuserid' => 'privacy:metadata:matrix:matrixuserid',
             'message' => 'privacy:metadata:matrix:message',
+            'file' => 'privacy:metadata:matrix:file',
             'timestamp' => 'privacy:metadata:matrix:timestamp',
         ], 'privacy:metadata:matrix');
 

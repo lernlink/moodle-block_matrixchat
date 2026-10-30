@@ -58,6 +58,15 @@ class matrix_api_exception extends chat_exception {
     }
 
     /**
+     * Whether the server does not know the endpoint.
+     *
+     * @return bool
+     */
+    public function is_unrecognized(): bool {
+        return $this->errcode === matrix_client::ERRCODE_UNRECOGNIZED;
+    }
+
+    /**
      * Whether the server refused the action for this user.
      *
      * @return bool

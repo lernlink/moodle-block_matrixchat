@@ -68,6 +68,7 @@ class get_messages extends chat_function {
         $coursechat = self::prepare($courseid);
         $page = $coursechat->fetch_history($before === '' ? null : $before, $limit);
         $summary = $coursechat->get_room_summary();
+        $readmarker = $before === '' ? $coursechat->get_read_marker() : null;
 
         return [
             'messages' => $page['messages'],
@@ -78,6 +79,7 @@ class get_messages extends chat_function {
                 'membercount' => $summary['membercount'],
             ],
             'canpost' => $coursechat->can_post(),
+            'readmarker' => $readmarker,
         ];
     }
 
@@ -100,6 +102,11 @@ class get_messages extends chat_function {
                 'membercount' => new external_value(PARAM_INT, 'Number of joined members'),
             ]),
             'canpost' => new external_value(PARAM_BOOL, 'Whether the user may send messages'),
+            'readmarker' => new external_value(
+                PARAM_RAW,
+                'Event id the user has read up to, only on the newest page',
+                VALUE_OPTIONAL
+            ),
         ]);
     }
 }
