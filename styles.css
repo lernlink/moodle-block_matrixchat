@@ -51,10 +51,10 @@
 }
 
 /* Message log. */
+/* Scroll chaining stays on: reaching the top or bottom of the log scrolls the page as usual. */
 .block_matrixchat-log {
     overflow-y: auto;
     overflow-x: hidden;
-    overscroll-behavior: contain;
     padding: 0.5rem 0;
     scroll-behavior: smooth;
 }
