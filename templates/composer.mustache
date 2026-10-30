@@ -42,18 +42,28 @@
     {{#uploadenabled}}
         <input type="file" class="d-none" data-region="file-input" tabindex="-1" aria-hidden="true">
     {{/uploadenabled}}
-    <div class="block_matrixchat-inputrow d-flex align-items-end">
-        <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
-        <textarea id="{{uniqid}}_input" class="form-control block_matrixchat-input" data-region="input" rows="2"
-                  maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
-        <button type="button" class="btn btn-link block_matrixchat-expand p-1 ml-1 ms-1" data-action="toggle-expand"
-                aria-expanded="false" aria-controls="{{uniqid}}_input"
-                aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
-            {{#pix}} t/collapsed_empty, core {{/pix}}
+    <div class="block_matrixchat-replybar d-none" data-region="reply-bar">
+        <span class="block_matrixchat-replylabel small text-muted text-truncate" data-region="reply-label"></span>
+        <button type="button" class="btn btn-link btn-sm p-0 ml-2 ms-2" data-action="cancel-reply"
+                aria-label="{{#str}} cancelreply, block_matrixchat {{/str}}" title="{{#str}} cancelreply, block_matrixchat {{/str}}">
+            <i class="icon fa fa-xmark fa-fw" aria-hidden="true"></i>
         </button>
     </div>
+    <div class="block_matrixchat-composergrid">
+        <div class="block_matrixchat-inputcell">
+            <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
+            <textarea id="{{uniqid}}_input" class="form-control block_matrixchat-input" data-region="input" rows="2"
+                      maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
+        </div>
+        <div class="block_matrixchat-sidecell">
+            <button type="button" class="btn btn-link block_matrixchat-expand p-1" data-action="toggle-expand"
+                    aria-expanded="false" aria-controls="{{uniqid}}_input"
+                    aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                    data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                    data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
+                {{#pix}} t/collapsed_empty, core {{/pix}}
+            </button>
+        </div>
     <div class="block_matrixchat-toolbar d-flex align-items-center">
         <div class="block_matrixchat-mediatools" data-region="composer-tools">
             {{#uploadenabled}}
@@ -77,5 +87,13 @@
         <button type="submit" class="btn btn-secondary btn-sm text-uppercase block_matrixchat-send" data-action="send" disabled>
             {{#str}} send, block_matrixchat {{/str}}
         </button>
+    </div>
+        <div class="block_matrixchat-sidecell">
+            {{! The "more actions" menu of the design has no content yet (client question Q5). }}
+            <button type="button" class="btn btn-link block_matrixchat-kebab p-1" data-action="more" disabled
+                    aria-label="{{#str}} moreactions, block_matrixchat {{/str}}" title="{{#str}} moreactions, block_matrixchat {{/str}}">
+                {{#pix}} i/moremenu, core {{/pix}}
+            </button>
+        </div>
     </div>
 </form>

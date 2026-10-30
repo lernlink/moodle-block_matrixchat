@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (2026-10-30)
+
+- Reactions: react to messages with any emoji, see who reacted, remove own
+  reactions. Reaction and deletion events are part of history and updates.
+- Replies with quote: reply to a message, the quote jumps to the original.
+- Delete own messages, attachments and reactions (capability
+  `block/matrixchat:deleteown`), with confirmation.
+- Moodle notifications: a scheduled task (every 10 minutes) sends one
+  notification per course and run to participants about new messages
+  (message provider `newmessage`, admin switch, user preferences apply).
+  New table `block_matrixchat_cursors`.
+- Lightbox for images instead of opening a new tab.
+- Composer layout: send button aligned with the input, "more" menu placeholder
+  next to it and in the header (empty until the client defines its content).
+
 ## 0.2.0 (2026-10-30)
 
 Phase 2:

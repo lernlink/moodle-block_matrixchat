@@ -88,6 +88,12 @@ abstract class chat_function extends external_api {
                 'height' => new external_value(PARAM_INT, 'Image height, 0 when unknown'),
             ], 'Attachment of image and file messages', VALUE_OPTIONAL),
             'replaces' => new external_value(PARAM_RAW, 'Event id this edit replaces, or null', VALUE_OPTIONAL),
+            'replyto' => new external_value(PARAM_RAW, 'Event id this message replies to, or null', VALUE_OPTIONAL),
+            'replyquote' => new external_single_structure([
+                'id' => new external_value(PARAM_RAW, 'Event id of the quoted message'),
+                'name' => new external_value(PARAM_TEXT, 'Sender of the quoted message'),
+                'excerpt' => new external_value(PARAM_TEXT, 'Short plain text excerpt'),
+            ], 'Quote of the replied-to message when it is part of the same page', VALUE_OPTIONAL),
             'txnid' => new external_value(PARAM_RAW, 'Transaction id when sent by this user session', VALUE_OPTIONAL),
         ]);
     }
@@ -99,5 +105,48 @@ abstract class chat_function extends external_api {
      */
     protected static function messages_structure(): external_multiple_structure {
         return new external_multiple_structure(self::message_structure(), 'Messages, oldest first');
+    }
+
+    /**
+     * Structure of the reactions of a page.
+     *
+     * @return external_multiple_structure
+     */
+    protected static function reactions_structure(): external_multiple_structure {
+        return new external_multiple_structure(new external_single_structure([
+            'id' => new external_value(PARAM_RAW, 'Reaction event id'),
+            'targetid' => new external_value(PARAM_RAW, 'Event id of the message reacted to'),
+            'key' => new external_value(PARAM_TEXT, 'The reaction, usually an emoji'),
+            'sender' => new external_single_structure([
+                'matrixid' => new external_value(PARAM_RAW, 'Matrix user id of the sender'),
+                'name' => new external_value(PARAM_TEXT, 'Display name of the sender'),
+            ]),
+            'isown' => new external_value(PARAM_BOOL, 'Whether the current user sent the reaction'),
+            'timestamp' => new external_value(PARAM_INT, 'Unix timestamp'),
+        ]), 'Reactions, oldest first');
+    }
+
+    /**
+     * Structure of the redactions of a page.
+     *
+     * @return external_multiple_structure
+     */
+    protected static function redactions_structure(): external_multiple_structure {
+        return new external_multiple_structure(new external_single_structure([
+            'id' => new external_value(PARAM_RAW, 'Redaction event id'),
+            'targetid' => new external_value(PARAM_RAW, 'Event id that was deleted'),
+        ]), 'Deletions');
+    }
+
+    /**
+     * Validate a transaction id from the client.
+     *
+     * @param string $txnid The transaction id.
+     * @throws \invalid_parameter_exception
+     */
+    protected static function validate_txnid(string $txnid): void {
+        if ($txnid === '' || \core_text::strlen($txnid) > 64) {
+            throw new \invalid_parameter_exception('txnid must be 1 to 64 characters long');
+        }
     }
 }

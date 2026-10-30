@@ -38,6 +38,7 @@ class send_message extends chat_function {
             'courseid' => new external_value(PARAM_INT, 'Course id'),
             'body' => new external_value(PARAM_RAW, 'Plain text message'),
             'txnid' => new external_value(PARAM_ALPHANUMEXT, 'Client transaction id, reused when retrying'),
+            'replyto' => new external_value(PARAM_RAW, 'Event id of the message being replied to', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -47,25 +48,25 @@ class send_message extends chat_function {
      * @param int $courseid Course id.
      * @param string $body Message text.
      * @param string $txnid Transaction id.
+     * @param string $replyto Event id replied to, or empty.
      * @return array
      */
-    public static function execute(int $courseid, string $body, string $txnid): array {
+    public static function execute(int $courseid, string $body, string $txnid, string $replyto = ''): array {
         [
             'courseid' => $courseid,
             'body' => $body,
             'txnid' => $txnid,
+            'replyto' => $replyto,
         ] = self::validate_parameters(self::execute_parameters(), [
             'courseid' => $courseid,
             'body' => $body,
             'txnid' => $txnid,
+            'replyto' => $replyto,
         ]);
-
-        if ($txnid === '' || \core_text::strlen($txnid) > 64) {
-            throw new \invalid_parameter_exception('txnid must be 1 to 64 characters long');
-        }
+        self::validate_txnid($txnid);
 
         $coursechat = self::prepare($courseid);
-        $eventid = $coursechat->send_text($body, $txnid);
+        $eventid = $coursechat->send_text($body, $txnid, $replyto === '' ? null : $replyto);
 
         return ['eventid' => $eventid];
     }

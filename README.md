@@ -49,9 +49,19 @@ of the message area (default 520px in side regions, 70vh in content regions).
 
 Participants can attach images and files (capability
 `block/matrixchat:upload`, size and type limits in the settings); images show
-as thumbnails, files as download links. An emoji picker sits next to the
-composer. On opening the chat an "Unread messages" line marks where you left
-off, and a read receipt is sent once the newest message is on screen.
+as thumbnails that open in a lightbox, files as download links. An emoji
+picker sits next to the composer. Hovering (or focusing) a message shows
+actions: react with an emoji, reply with a quote, and delete own messages
+(capability `block/matrixchat:deleteown`). Reactions are shown as pills under
+the message; clicking your own removes it. On opening the chat an "Unread
+messages" line marks where you left off, and a read receipt is sent once the
+newest message is on screen.
+
+A scheduled task (every 10 minutes) notifies participants about new messages
+in course chats: one Moodle notification per course and run, never to the
+authors. Admins can switch it off in the plugin settings; users choose the
+channels under *Preferences > Notification preferences > New messages in a
+course chat*.
 
 Messages of other participants show avatar and name; consecutive messages of
 the same sender within five minutes are grouped. Own messages have a muted
@@ -81,6 +91,7 @@ branding and the Boost dark mode apply. All elements carry stable
 | `block/matrixchat:view` | student, teacher, editingteacher, manager |
 | `block/matrixchat:post` | student, teacher, editingteacher, manager |
 | `block/matrixchat:upload` | student, teacher, editingteacher, manager |
+| `block/matrixchat:deleteown` | student, teacher, editingteacher, manager |
 
 Viewing additionally requires an active enrolment in the course; the
 capability alone (e.g. for site administrators) is not enough.
@@ -94,6 +105,8 @@ resolved on the server from the course; cursors are opaque pagination tokens.
 - `block_matrixchat_get_updates(courseid, since)`
 - `block_matrixchat_send_message(courseid, body, txnid)`
 - `block_matrixchat_mark_read(courseid, eventid)`
+- `block_matrixchat_react(courseid, eventid, key, txnid)`
+- `block_matrixchat_redact_event(courseid, eventid, txnid)` (own events only)
 
 Two plain endpoints complement them: `upload.php` (multipart POST with
 sesskey, answers JSON like a web service) and `media.php` (streams an
@@ -103,7 +116,9 @@ it).
 ## Privacy
 
 Moodle stores no messages. Matrix is the source of truth; export and deletion
-of message content happen on the homeserver. The block keeps only short-lived
+of message content happen on the homeserver. The table
+`block_matrixchat_cursors` holds only the position up to which the
+notification task has read each course room. The block keeps only short-lived
 caches: encrypted per-user access tokens (application cache, lifetime from
 the setting), the joined member list of a room (five minutes), the
 homeserver upload limit and, per session, which attachments were verified.
@@ -154,8 +169,9 @@ how the core provider behaves and how the local Synapse is set up;
 
 ## Not implemented
 
-- The "•••" menus of the design are hidden until their content is defined.
-- Reactions, threads, replies, editing and deleting messages, moderation.
+- The "•••" menus of the design are rendered but disabled until their
+  content is defined.
+- Threads, editing messages, moderation (deleting other people's messages).
 - End-to-end encrypted rooms.
 
 ## Open questions for the client

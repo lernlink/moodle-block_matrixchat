@@ -325,6 +325,68 @@ final class course_chat_test extends \advanced_testcase {
     }
 
     /**
+     * Replies, reactions and deletions of own events.
+     */
+    public function test_react_reply_redact(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, ['event_id' => '$reply']),
+            $this->json(200, ['event_id' => '$reaction']),
+            $this->json(200, ['event_id' => '$own', 'sender' => '@student:example.org', 'type' => 'm.room.message']),
+            $this->json(200, ['event_id' => '$redaction']),
+            $this->json(200, ['event_id' => '$foreign', 'sender' => '@other:example.org', 'type' => 'm.room.message']),
+        ]));
+        $chat = course_chat::for_course($course->id, $student);
+
+        $this->assertSame('$reply', $chat->send_text('Yes', 'txn1', '$question'));
+        $content = json_decode((string) $this->history[2]['request']->getBody(), true);
+        $this->assertSame(['m.in_reply_to' => ['event_id' => '$question']], $content['m.relates_to']);
+
+        $this->assertSame('$reaction', $chat->react('$question', '👍', 'txn2'));
+        $request = $this->history[3]['request'];
+        $this->assertStringContainsString('/send/m.reaction/txn2', $request->getUri()->getPath());
+        $this->assertSame(
+            ['m.relates_to' => ['rel_type' => 'm.annotation', 'event_id' => '$question', 'key' => '👍']],
+            json_decode((string) $request->getBody(), true),
+        );
+
+        $this->assertSame('$redaction', $chat->redact_own('$own', 'txn3'));
+        $this->assertStringContainsString('/event/%24own', $this->history[4]['request']->getUri()->getPath());
+        $this->assertStringContainsString('/redact/%24own/txn3', $this->history[5]['request']->getUri()->getPath());
+
+        try {
+            $chat->redact_own('$foreign', 'txn4');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTOWNEVENT, $e->errorcode);
+        }
+        $this->assertCount(7, $this->history, 'No redaction request for a foreign event');
+
+        foreach (['', str_repeat('x', 40), "<script>", "a\x00b"] as $bad) {
+            try {
+                $chat->react('$question', $bad, 'txn5');
+                $this->fail('Expected exception');
+            } catch (chat_exception $e) {
+                $this->assertSame(chat_exception::INVALIDREACTION, $e->errorcode);
+            }
+        }
+        try {
+            $chat->send_text('Yes', 'txn6', 'not an event');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
+        }
+        $this->assertCount(7, $this->history);
+    }
+
+    /**
      * Updates are fetched forwards from the cursor and the cursor advances.
      */
     public function test_fetch_updates(): void {

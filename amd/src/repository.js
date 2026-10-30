@@ -66,9 +66,37 @@ export const markRead = (courseId, eventId) => Ajax.call([{
  * @param {number} courseId
  * @param {string} body
  * @param {string} txnId Transaction id, reused on retry so the server deduplicates.
+ * @param {string} [replyTo=''] Event id of the message being replied to.
  * @returns {Promise<Object>}
  */
-export const sendMessage = (courseId, body, txnId) => Ajax.call([{
+export const sendMessage = (courseId, body, txnId, replyTo = '') => Ajax.call([{
     methodname: 'block_matrixchat_send_message',
-    args: {courseid: courseId, body, txnid: txnId},
+    args: {courseid: courseId, body, txnid: txnId, replyto: replyTo},
+}])[0];
+
+/**
+ * React to a message.
+ *
+ * @param {number} courseId
+ * @param {string} eventId
+ * @param {string} key
+ * @param {string} txnId
+ * @returns {Promise<Object>}
+ */
+export const react = (courseId, eventId, key, txnId) => Ajax.call([{
+    methodname: 'block_matrixchat_react',
+    args: {courseid: courseId, eventid: eventId, key, txnid: txnId},
+}])[0];
+
+/**
+ * Delete an own message, attachment or reaction.
+ *
+ * @param {number} courseId
+ * @param {string} eventId
+ * @param {string} txnId
+ * @returns {Promise<Object>}
+ */
+export const redactEvent = (courseId, eventId, txnId) => Ajax.call([{
+    methodname: 'block_matrixchat_redact_event',
+    args: {courseid: courseId, eventid: eventId, txnid: txnId},
 }])[0];

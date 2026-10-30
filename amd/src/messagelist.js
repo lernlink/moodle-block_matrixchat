@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Renders messages into the log: day separators, sender grouping and scroll handling.
+ * Renders messages into the log: day separators, sender grouping, reactions,
+ * quotes, deletions and scroll handling.
  *
  * The log keeps the messages in chronological order. Messages of the same
  * sender within five minutes are grouped (avatar and name hidden), each day
@@ -34,6 +35,10 @@ const SELECTORS = {
     UNREAD: '[data-region="unread-separator"]',
     STATUS: '[data-region="status"]',
     BODY: '[data-region="body"]',
+    REACTIONS: '[data-region="reactions"]',
+    ACTIONS: '[data-region="actions"]',
+    QUOTE: '[data-region="quote"]',
+    SENDERNAME: '.block_matrixchat-sendername',
 };
 
 const CLASSES = {
@@ -41,6 +46,9 @@ const CLASSES = {
     SENDING: 'block_matrixchat-message-sending',
     UPLOADING: 'block_matrixchat-message-uploading',
     FAILED: 'block_matrixchat-message-failed',
+    REDACTED: 'block_matrixchat-kind-redacted',
+    HIGHLIGHT: 'block_matrixchat-message-highlight',
+    QUOTE_MISSING: 'block_matrixchat-quote-missing',
 };
 
 /** Seconds within which messages of the same sender are grouped. */
@@ -49,14 +57,26 @@ const GROUP_WINDOW = 300;
 /** Pixels from the bottom within which the user counts as "at the bottom". */
 const BOTTOM_THRESHOLD = 40;
 
+/** Characters of a quoted excerpt built from the DOM. */
+const EXCERPT_LENGTH = 120;
+
 export default class MessageList {
     /**
      * @param {HTMLElement} log The scrollable log element.
+     * @param {Object} [options]
+     * @param {boolean} [options.canPost=false] Whether react/reply actions are rendered.
+     * @param {boolean} [options.canDelete=false] Whether own messages get a delete action.
      */
-    constructor(log) {
+    constructor(log, {canPost = false, canDelete = false} = {}) {
         this.log = log;
         this.container = log.querySelector(SELECTORS.MESSAGES);
+        this.canPost = canPost;
+        this.canDelete = canDelete;
         this.knownIds = new Set();
+        /** @type {Map<string, Object>} Reactions by reaction event id. */
+        this.reactions = new Map();
+        /** @type {Set<string>} Event ids known to be deleted. */
+        this.redacted = new Set();
     }
 
     /**
@@ -73,6 +93,15 @@ export default class MessageList {
      */
     scrollToBottom() {
         this.log.scrollTop = this.log.scrollHeight;
+    }
+
+    /**
+     * Scroll so that an element inside the log is at the top of the visible area.
+     *
+     * @param {HTMLElement} element
+     */
+    scrollTo(element) {
+        this.log.scrollTop = Math.max(0, element.offsetTop - this.log.offsetTop - 8);
     }
 
     /**
@@ -123,9 +152,11 @@ export default class MessageList {
             const previous = this.lastMessageElement();
             const html = await this.renderChunk([message], previous);
             const fragment = this.toFragment(html);
-            elements.push(...fragment.querySelectorAll(SELECTORS.MESSAGE));
+            const added = Array.from(fragment.querySelectorAll(SELECTORS.MESSAGE));
             this.container.appendChild(fragment);
             this.knownIds.add(message.id);
+            elements.push(...added);
+            await this.afterInsert(added);
         }
         return elements;
     }
@@ -143,6 +174,7 @@ export default class MessageList {
         }
         const html = await this.renderChunk(fresh, null);
         const fragment = this.toFragment(html);
+        const added = Array.from(fragment.querySelectorAll(SELECTORS.MESSAGE));
 
         const firstExisting = this.firstMessageElement();
         const lastNew = fresh[fresh.length - 1];
@@ -159,28 +191,28 @@ export default class MessageList {
         const previousTop = this.log.scrollTop;
         this.container.insertBefore(fragment, this.container.firstChild);
         fresh.forEach((message) => this.knownIds.add(message.id));
+        await this.afterInsert(added);
         this.log.scrollTop = previousTop + (this.log.scrollHeight - previousHeight);
+        // Older messages may complete quotes of messages shown before.
+        this.resolveQuotes();
     }
 
     /**
-     * Replace a locally rendered message by its confirmed version.
+     * Apply pending reactions and deletions to freshly inserted elements.
      *
-     * @param {string} localId
-     * @param {string} eventId
+     * @param {HTMLElement[]} elements
+     * @returns {Promise<void>}
      */
-    confirm(localId, eventId) {
-        const element = this.find(localId);
-        if (!element) {
-            return;
+    async afterInsert(elements) {
+        for (const element of elements) {
+            const id = element.dataset.eventid;
+            if (this.redacted.has(id)) {
+                await this.markRedacted(id);
+            } else {
+                await this.renderReactions(id);
+            }
         }
-        element.dataset.eventid = eventId;
-        element.classList.remove(CLASSES.SENDING, CLASSES.FAILED);
-        const status = element.querySelector(SELECTORS.STATUS);
-        if (status) {
-            status.innerHTML = '';
-        }
-        this.knownIds.delete(localId);
-        this.knownIds.add(eventId);
+        this.resolveQuotes(elements);
     }
 
     /**
@@ -218,15 +250,6 @@ export default class MessageList {
         const before = this.separatorBefore(target) || target;
         this.container.insertBefore(fragment, before);
         return separator;
-    }
-
-    /**
-     * Scroll so that an element inside the log is at the top of the visible area.
-     *
-     * @param {HTMLElement} element
-     */
-    scrollTo(element) {
-        this.log.scrollTop = Math.max(0, element.offsetTop - this.log.offsetTop - 8);
     }
 
     /**
@@ -269,9 +292,32 @@ export default class MessageList {
         if (separator && this.separatorBefore(element)) {
             separator.remove();
         }
+        const added = Array.from(fragment.querySelectorAll(SELECTORS.MESSAGE));
         element.replaceWith(fragment);
         this.knownIds.delete(localId);
         this.knownIds.add(message.id);
+        await this.afterInsert(added);
+    }
+
+    /**
+     * Replace a locally rendered message by its confirmed version.
+     *
+     * @param {string} localId
+     * @param {string} eventId
+     */
+    confirm(localId, eventId) {
+        const element = this.find(localId);
+        if (!element) {
+            return;
+        }
+        element.dataset.eventid = eventId;
+        element.classList.remove(CLASSES.SENDING, CLASSES.FAILED);
+        const status = element.querySelector(SELECTORS.STATUS);
+        if (status) {
+            status.innerHTML = '';
+        }
+        this.knownIds.delete(localId);
+        this.knownIds.add(eventId);
     }
 
     /**
@@ -345,6 +391,253 @@ export default class MessageList {
     }
 
     /**
+     * Record reactions from a page and render the affected messages.
+     *
+     * Reactions of messages that are not loaded yet are kept and applied once
+     * the message appears.
+     *
+     * @param {Object[]} reactions
+     * @returns {Promise<void>}
+     */
+    async applyReactions(reactions) {
+        const targets = new Set();
+        for (const reaction of reactions || []) {
+            if (this.redacted.has(reaction.id)) {
+                continue;
+            }
+            this.reactions.set(reaction.id, reaction);
+            targets.add(reaction.targetid);
+        }
+        for (const targetId of targets) {
+            await this.renderReactions(targetId);
+        }
+    }
+
+    /**
+     * Add a single reaction (e.g. the one the user just sent).
+     *
+     * @param {Object} reaction
+     * @returns {Promise<void>}
+     */
+    async addReaction(reaction) {
+        this.reactions.set(reaction.id, reaction);
+        await this.renderReactions(reaction.targetid);
+    }
+
+    /**
+     * Remove a reaction by its event id.
+     *
+     * @param {string} reactionId
+     * @returns {Promise<void>}
+     */
+    async removeReaction(reactionId) {
+        const reaction = this.reactions.get(reactionId);
+        if (!reaction) {
+            return;
+        }
+        this.reactions.delete(reactionId);
+        await this.renderReactions(reaction.targetid);
+    }
+
+    /**
+     * The reaction event id of the current user for a message and key, if any.
+     *
+     * @param {string} targetId
+     * @param {string} key
+     * @returns {string|null}
+     */
+    ownReactionId(targetId, key) {
+        for (const [id, reaction] of this.reactions) {
+            if (reaction.targetid === targetId && reaction.key === key && reaction.isown) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Re-render the reaction row of a message.
+     *
+     * @param {string} targetId
+     * @returns {Promise<void>}
+     */
+    async renderReactions(targetId) {
+        const element = this.find(targetId);
+        if (!element) {
+            return;
+        }
+        const row = element.querySelector(SELECTORS.REACTIONS);
+        if (!row) {
+            return;
+        }
+        if (element.classList.contains(CLASSES.REDACTED)) {
+            row.innerHTML = '';
+            return;
+        }
+        const groups = new Map();
+        for (const reaction of this.reactions.values()) {
+            if (reaction.targetid !== targetId) {
+                continue;
+            }
+            const group = groups.get(reaction.key) || {key: reaction.key, count: 0, own: false, names: []};
+            group.count++;
+            group.own = group.own || reaction.isown;
+            group.names.push(reaction.sender.name);
+            groups.set(reaction.key, group);
+        }
+        const list = Array.from(groups.values()).map((group) => ({...group, names: group.names.join(', ')}));
+        if (!list.length) {
+            row.innerHTML = '';
+            return;
+        }
+        const {html, js} = await Templates.renderForPromise('block_matrixchat/reactions', {
+            reactions: list,
+            canreact: this.canPost && !element.classList.contains(CLASSES.REDACTED),
+        });
+        Templates.replaceNodeContents(row, html, js);
+    }
+
+    /**
+     * Apply deletions from a page.
+     *
+     * @param {Object[]} redactions
+     * @returns {Promise<void>}
+     */
+    async applyRedactions(redactions) {
+        for (const redaction of redactions || []) {
+            const target = redaction.targetid;
+            if (this.reactions.has(target)) {
+                await this.removeReaction(target);
+                continue;
+            }
+            this.redacted.add(target);
+            await this.markRedacted(target);
+        }
+    }
+
+    /**
+     * Render a message as deleted.
+     *
+     * @param {string} eventId
+     * @returns {Promise<void>}
+     */
+    async markRedacted(eventId) {
+        this.redacted.add(eventId);
+        const element = this.find(eventId);
+        if (!element || element.classList.contains(CLASSES.REDACTED)) {
+            return;
+        }
+        element.classList.add(CLASSES.REDACTED);
+        const {html} = await Templates.renderForPromise('block_matrixchat/message', {
+            id: eventId, kind: 'redacted', html: '', sender: {}, redacted: true,
+        });
+        const fragment = this.toFragment(html);
+        const body = element.querySelector(SELECTORS.BODY);
+        const newBody = fragment.querySelector(SELECTORS.BODY);
+        if (body && newBody) {
+            body.replaceWith(newBody);
+        }
+        [SELECTORS.ACTIONS, SELECTORS.REACTIONS, SELECTORS.QUOTE].forEach((selector) => {
+            const node = element.querySelector(selector);
+            if (node) {
+                node.remove();
+            }
+        });
+        // Reactions to a deleted message are meaningless.
+        for (const [id, reaction] of this.reactions) {
+            if (reaction.targetid === eventId) {
+                this.reactions.delete(id);
+            }
+        }
+    }
+
+    /**
+     * Fill quotes whose replied-to message is shown but was not part of the same page.
+     *
+     * @param {HTMLElement[]} [elements] Elements to check, defaults to all messages.
+     */
+    resolveQuotes(elements = null) {
+        const quotes = elements
+            ? elements.flatMap((element) => Array.from(element.querySelectorAll(`${SELECTORS.QUOTE}.${CLASSES.QUOTE_MISSING}`)))
+            : Array.from(this.container.querySelectorAll(`${SELECTORS.QUOTE}.${CLASSES.QUOTE_MISSING}`));
+        for (const quote of quotes) {
+            const target = this.find(quote.dataset.target);
+            if (!target) {
+                continue;
+            }
+            const excerpt = this.excerptOf(target);
+            if (excerpt === null) {
+                continue;
+            }
+            quote.classList.remove(CLASSES.QUOTE_MISSING);
+            quote.textContent = '';
+            const name = document.createElement('span');
+            name.className = 'block_matrixchat-quotename font-weight-bold fw-bold';
+            name.textContent = this.senderNameOf(target);
+            const text = document.createElement('span');
+            text.className = 'block_matrixchat-quoteexcerpt';
+            text.textContent = ' ' + excerpt;
+            quote.append(name, text);
+        }
+    }
+
+    /**
+     * Quote data for a shown message.
+     *
+     * @param {string} eventId
+     * @returns {Object|null} {id, name, excerpt} or null when not shown.
+     */
+    quoteOf(eventId) {
+        const element = this.find(eventId);
+        if (!element) {
+            return null;
+        }
+        const excerpt = this.excerptOf(element);
+        return {id: eventId, name: this.senderNameOf(element), excerpt: excerpt === null ? '' : excerpt};
+    }
+
+    /**
+     * Plain text excerpt of a message element.
+     *
+     * @param {HTMLElement} element
+     * @returns {string|null}
+     */
+    excerptOf(element) {
+        const body = element.querySelector(SELECTORS.BODY);
+        if (!body) {
+            return null;
+        }
+        const image = body.querySelector('img');
+        const file = body.querySelector('.block_matrixchat-filename');
+        let text = image ? image.getAttribute('alt') : (file ? file.textContent : body.textContent);
+        text = (text || '').replace(/\s+/g, ' ').trim();
+        return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH - 1)}…` : text;
+    }
+
+    /**
+     * Sender name of a message element.
+     *
+     * @param {HTMLElement} element
+     * @returns {string}
+     */
+    senderNameOf(element) {
+        const name = element.querySelector(SELECTORS.SENDERNAME);
+        return name ? name.textContent.trim() : '';
+    }
+
+    /**
+     * Briefly highlight a message.
+     *
+     * @param {HTMLElement} element
+     */
+    highlight(element) {
+        element.classList.remove(CLASSES.HIGHLIGHT);
+        // Force a reflow so the animation restarts.
+        void element.offsetWidth;
+        element.classList.add(CLASSES.HIGHLIGHT);
+    }
+
+    /**
      * Render a chunk of messages with separators and grouping.
      *
      * @param {Object[]} messages Oldest first.
@@ -371,13 +664,20 @@ export default class MessageList {
                 && previous.daykey === message.daykey
                 && previous.sender === message.sender.matrixid
                 && message.timestamp - previous.timestamp < GROUP_WINDOW;
+            const redacted = message.kind === 'redacted' || this.redacted.has(message.id);
+            if (redacted) {
+                this.redacted.add(message.id);
+            }
+            const local = Boolean(message.state);
             const rendered = await Templates.renderForPromise('block_matrixchat/message', {
                 ...message,
                 grouped,
-                redacted: message.kind === 'redacted',
+                redacted,
                 sending: message.state === 'sending',
                 uploading: message.state === 'uploading',
                 failed: message.state === 'failed',
+                showactions: this.canPost && !redacted && !local,
+                candelete: this.canDelete && message.isown,
             });
             parts.push(rendered.html);
             previous = {sender: message.sender.matrixid, timestamp: message.timestamp, daykey: message.daykey};

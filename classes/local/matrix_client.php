@@ -204,12 +204,52 @@ class matrix_client {
      * @throws chat_exception
      */
     public function send_message(string $token, string $roomid, string $txnid, array $content): string {
+        return $this->send_event($token, $roomid, 'm.room.message', $txnid, $content);
+    }
+
+    /**
+     * Send an event of any type to a room.
+     *
+     * @param string $token User access token.
+     * @param string $roomid The room id.
+     * @param string $type The event type, e.g. m.reaction.
+     * @param string $txnid Client generated transaction id.
+     * @param array $content The event content.
+     * @return string The event id.
+     * @throws chat_exception
+     */
+    public function send_event(string $token, string $roomid, string $type, string $txnid, array $content): string {
         $data = $this->request(
             'PUT',
-            '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/send/m.room.message/' . rawurlencode($txnid),
+            '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/send/' . rawurlencode($type) . '/' . rawurlencode($txnid),
             $token,
             [],
             $content,
+        );
+        if (empty($data['event_id']) || !is_string($data['event_id'])) {
+            throw new chat_exception(chat_exception::MATRIXERROR, 'missing event_id');
+        }
+        return $data['event_id'];
+    }
+
+    /**
+     * Redact (delete) an event.
+     *
+     * @see https://spec.matrix.org/latest/client-server-api/#put_matrixclientv3roomsroomidredacteventidtxnid
+     * @param string $token User access token.
+     * @param string $roomid The room id.
+     * @param string $eventid The event to redact.
+     * @param string $txnid Client generated transaction id.
+     * @return string The id of the redaction event.
+     * @throws chat_exception
+     */
+    public function redact_event(string $token, string $roomid, string $eventid, string $txnid): string {
+        $data = $this->request(
+            'PUT',
+            '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/redact/' . rawurlencode($eventid) . '/' . rawurlencode($txnid),
+            $token,
+            [],
+            new \stdClass(),
         );
         if (empty($data['event_id']) || !is_string($data['event_id'])) {
             throw new chat_exception(chat_exception::MATRIXERROR, 'missing event_id');

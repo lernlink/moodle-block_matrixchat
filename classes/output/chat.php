@@ -71,6 +71,7 @@ class chat implements renderable, templatable {
             'maxlength' => course_chat::get_max_message_length(),
             'uploadenabled' => $this->is_upload_enabled(),
             'emojienabled' => true,
+            'candelete' => $this->coursechat->can_delete_own(),
             'sesskey' => sesskey(),
         ];
     }
@@ -95,6 +96,7 @@ class chat implements renderable, templatable {
             'maxLength' => course_chat::get_max_message_length(),
             'canPost' => $this->coursechat->can_post(),
             'uploadEnabled' => $this->is_upload_enabled(),
+            'canDelete' => $this->coursechat->can_delete_own(),
             'uploadUrl' => (new \moodle_url('/blocks/matrixchat/upload.php'))->out(false),
             // The homeserver limit is checked server-side; the browser only pre-checks the plugin limit.
             'maxUploadBytes' => (new upload_manager($this->coursechat))->get_max_bytes(false),

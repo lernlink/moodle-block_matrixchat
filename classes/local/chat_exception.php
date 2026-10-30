@@ -55,6 +55,10 @@ class chat_exception extends \moodle_exception {
     public const FILETYPENOTALLOWED = 'error:filetypenotallowed';
     /** @var string The upload failed. */
     public const UPLOADFAILED = 'error:uploadfailed';
+    /** @var string The event belongs to somebody else. */
+    public const NOTOWNEVENT = 'error:notownevent';
+    /** @var string The reaction key is invalid. */
+    public const INVALIDREACTION = 'error:invalidreaction';
 
     /**
      * Constructor.

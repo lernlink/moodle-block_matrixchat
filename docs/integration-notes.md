@@ -90,6 +90,30 @@ with the same transaction id mechanism as text. The size limit is
 shown as the "Unread messages" line; `POST /rooms/{room}/read_markers` sets
 both `m.fully_read` and `m.read`, so Element shows the same read state.
 
+### 3.6 Reactions, replies, deletions
+
+The history filter includes `m.reaction` and `m.room.redaction`. Since spec
+1.7 servers no longer bundle annotations, so the browser aggregates reactions
+itself from the events of the loaded pages; reactions of messages not loaded
+yet are kept until the message appears. Replies use `m.relates_to.m.in_reply_to`
+without the deprecated reply fallback; the quote is built server-side when the
+replied-to message is in the same page, otherwise from the DOM. Deletion is a
+redaction (`PUT /rooms/{room}/redact/{event}/{txn}`); the block only redacts
+events whose sender is the current user (checked with `GET /event`), the room
+power levels set by core (`redact: 50`) do the same on the server. Redacted
+messages arrive as `m.room.message` with empty content and
+`unsigned.redacted_because`; redacted reactions as `m.reaction` with empty
+content.
+
+### 3.7 Notifications
+
+`task\notify_new_messages` reads each course room with the **admin token**
+(the admin account created the room and is joined) forwards from a cursor
+stored in `block_matrixchat_cursors`. The first run per room only stores the
+current position. One Moodle notification per course and run goes to every
+active participant with `block/matrixchat:view` except the authors of the
+new messages.
+
 ## 4. Synapse behaviour worth knowing
 
 - `/messages` includes `end` even on the first page of a short room. The start

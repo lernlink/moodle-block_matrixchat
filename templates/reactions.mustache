@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_matrixchat/reactions
+
+    Aggregated reactions of one message, rendered by JavaScript.
+
+    Context variables required for this template:
+    * reactions - List of {key, count, own, names}.
+    * canreact - Whether the buttons are interactive.
+
+    Example context (json):
+    {
+        "reactions": [{"key": "👍", "count": 2, "own": true, "names": "Maria Mustermann, Max Beispiel"}],
+        "canreact": true
+    }
+}}
+{{#reactions}}
+    <button type="button" class="btn btn-sm block_matrixchat-reaction{{#own}} block_matrixchat-reaction-own{{/own}}"
+            data-action="toggle-reaction" data-key="{{key}}" aria-pressed="{{#own}}true{{/own}}{{^own}}false{{/own}}"
+            title="{{names}}"{{^canreact}} disabled{{/canreact}}
+            aria-label="{{#own}}{{#str}} reactremove, block_matrixchat, {{key}} {{/str}}{{/own}}{{^own}}{{#str}} reactadd, block_matrixchat, {{key}} {{/str}}{{/own}}">
+        <span class="block_matrixchat-reactionkey">{{key}}</span>
+        <span class="block_matrixchat-reactioncount">{{count}}</span>
+    </button>
+{{/reactions}}

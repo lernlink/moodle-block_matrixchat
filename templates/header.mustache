@@ -60,4 +60,9 @@
         {{/emojienabled}}
     </div>
     {{/canpost}}
+    {{! The "more actions" menu of the design has no content yet (client question Q5). }}
+    <button type="button" class="btn btn-link block_matrixchat-kebab p-1 flex-shrink-0" data-action="more" disabled
+            aria-label="{{#str}} moreactions, block_matrixchat {{/str}}" title="{{#str}} moreactions, block_matrixchat {{/str}}">
+        {{#pix}} i/moremenu, core {{/pix}}
+    </button>
 </div>

@@ -129,6 +129,85 @@ final class event_formatter_test extends \advanced_testcase {
     }
 
     /**
+     * Reactions, deletions and replies of a page.
+     */
+    public function test_format_page(): void {
+        $this->resetAfterTest();
+        [$formatter] = $this->make_formatter('@me:example.org');
+
+        $events = [
+            $this->text_event('$a', '@a:example.org', 'Question?', 1700000000),
+            $this->text_event('$b', '@me:example.org', 'Answer', 1700000100, [
+                'm.relates_to' => ['m.in_reply_to' => ['event_id' => '$a']],
+            ]),
+            $this->text_event('$c', '@a:example.org', 'Reply to something older', 1700000200, [
+                'm.relates_to' => ['m.in_reply_to' => ['event_id' => '$older']],
+            ]),
+            [
+                'type' => 'm.reaction', 'event_id' => '$r1', 'sender' => '@me:example.org', 'origin_server_ts' => 1700000300000,
+                'content' => ['m.relates_to' => ['rel_type' => 'm.annotation', 'event_id' => '$a', 'key' => '👍']],
+            ],
+            [
+                'type' => 'm.reaction', 'event_id' => '$r2', 'sender' => '@a:example.org', 'origin_server_ts' => 1700000250000,
+                'content' => ['m.relates_to' => ['rel_type' => 'm.annotation', 'event_id' => '$b', 'key' => '🎉']],
+            ],
+            // A redacted reaction has no content and is dropped.
+            ['type' => 'm.reaction', 'event_id' => '$r3', 'sender' => '@a:example.org', 'origin_server_ts' => 1, 'content' => []],
+            ['type' => 'm.room.redaction', 'event_id' => '$x1', 'sender' => '@a:example.org', 'origin_server_ts' => 1,
+                'content' => ['redacts' => '$r3']],
+            ['type' => 'm.room.redaction', 'event_id' => '$x2', 'sender' => '@a:example.org', 'origin_server_ts' => 1,
+                'redacts' => '$legacy', 'content' => []],
+        ];
+
+        $page = $formatter->format_page($events);
+
+        $this->assertSame(['$a', '$b', '$c'], array_column($page['messages'], 'id'));
+        $this->assertNull($page['messages'][0]['replyto']);
+        $this->assertArrayNotHasKey('replyquote', $page['messages'][0]);
+        $this->assertSame('$a', $page['messages'][1]['replyto']);
+        $this->assertSame(['id' => '$a', 'name' => 'a', 'excerpt' => 'Question?'], $page['messages'][1]['replyquote']);
+        $this->assertSame('$older', $page['messages'][2]['replyto']);
+        $this->assertArrayNotHasKey('replyquote', $page['messages'][2], 'The replied-to message is not in this page');
+
+        $this->assertSame(['$r2', '$r1'], array_column($page['reactions'], 'id'), 'Reactions are sorted by time');
+        $this->assertSame('$a', $page['reactions'][1]['targetid']);
+        $this->assertSame('👍', $page['reactions'][1]['key']);
+        $this->assertTrue($page['reactions'][1]['isown']);
+        $this->assertFalse($page['reactions'][0]['isown']);
+        $this->assertSame('a', $page['reactions'][0]['sender']['name']);
+
+        $this->assertSame([['id' => '$x1', 'targetid' => '$r3'], ['id' => '$x2', 'targetid' => '$legacy']], $page['redactions']);
+    }
+
+    /**
+     * Quotes of attachments and deleted messages.
+     */
+    public function test_quote(): void {
+        $this->resetAfterTest();
+        [$formatter] = $this->make_formatter();
+
+        $long = $formatter->format_event($this->text_event('$l', '@a:example.org', str_repeat('word ', 60), 1));
+        $quote = $formatter->quote($long);
+        $this->assertLessThanOrEqual(event_formatter::EXCERPT_LENGTH + 3, \core_text::strlen($quote['excerpt']));
+
+        $html = $formatter->format_event($this->text_event('$h', '@a:example.org', 'x', 1, [
+            'format' => 'org.matrix.custom.html', 'formatted_body' => '<p>Bold &amp; <b>plain</b></p>',
+        ]));
+        $this->assertSame('Bold & plain', $formatter->quote($html)['excerpt']);
+
+        $image = $formatter->format_event($this->text_event('$i', '@a:example.org', 'cat.png', 1, [
+            'msgtype' => 'm.image', 'url' => 'mxc://matrix.example.org/cat',
+        ]));
+        $this->assertSame('cat.png', $formatter->quote($image)['excerpt']);
+
+        $deleted = $formatter->format_event([
+            'type' => 'm.room.message', 'event_id' => '$d', 'sender' => '@a:example.org', 'origin_server_ts' => 1,
+            'content' => [], 'unsigned' => ['redacted_because' => []],
+        ]);
+        $this->assertSame(get_string('messagedeleted', 'block_matrixchat'), $formatter->quote($deleted)['excerpt']);
+    }
+
+    /**
      * Redactions, edits and media placeholders.
      */
     public function test_special_events(): void {

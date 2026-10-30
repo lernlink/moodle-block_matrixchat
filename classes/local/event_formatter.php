@@ -64,16 +64,32 @@ class event_formatter {
     ) {
     }
 
+    /** @var int Maximum length of a quoted excerpt. */
+    public const EXCERPT_LENGTH = 120;
+
     /**
-     * Format a list of raw events.
-     *
-     * Events that are not renderable (state events, reactions, unknown types) are dropped.
+     * Format a list of raw events into messages only.
      *
      * @param array $events Raw events as returned by the homeserver.
      * @param bool $chronological Whether to return oldest first (true) or keep the input order.
      * @return array[] Message structures, see {@see format_event()}.
      */
     public function format_events(array $events, bool $chronological = true): array {
+        return $this->format_page($events, $chronological)['messages'];
+    }
+
+    /**
+     * Format a page of raw events into messages, reactions and redactions.
+     *
+     * State events and unknown types are dropped. Replies get a quote of the
+     * replied-to message when it is part of the same page (key "replyquote":
+     * "quote" would collide with the Mustache helper of the same name).
+     *
+     * @param array $events Raw events as returned by the homeserver.
+     * @param bool $chronological Whether to return oldest first (true) or keep the input order.
+     * @return array{messages: array[], reactions: array[], redactions: array[]}
+     */
+    public function format_page(array $events, bool $chronological = true): array {
         $senders = [];
         foreach ($events as $event) {
             if (isset($event['sender']) && is_string($event['sender'])) {
@@ -83,17 +99,115 @@ class event_formatter {
         $users = $this->mapper->resolve($senders);
 
         $messages = [];
+        $reactions = [];
+        $redactions = [];
         foreach ($events as $event) {
-            $message = $this->format_event($event, $users);
-            if ($message !== null) {
-                $messages[] = $message;
+            $type = $event['type'] ?? '';
+            if ($type === 'm.reaction') {
+                $reaction = $this->format_reaction($event, $users);
+                if ($reaction !== null) {
+                    $reactions[] = $reaction;
+                }
+            } else if ($type === 'm.room.redaction') {
+                $redaction = $this->format_redaction($event);
+                if ($redaction !== null) {
+                    $redactions[] = $redaction;
+                }
+            } else {
+                $message = $this->format_event($event, $users);
+                if ($message !== null) {
+                    $messages[] = $message;
+                }
             }
         }
 
         if ($chronological) {
-            usort($messages, static fn(array $a, array $b): int => $a['timestamp'] <=> $b['timestamp']);
+            $bytime = static fn(array $a, array $b): int => $a['timestamp'] <=> $b['timestamp'];
+            usort($messages, $bytime);
+            usort($reactions, $bytime);
         }
-        return $messages;
+
+        // Quote replied-to messages that are part of this page.
+        $byid = [];
+        foreach ($messages as $index => $message) {
+            $byid[$message['id']] = $index;
+        }
+        foreach ($messages as $index => $message) {
+            if ($message['replyto'] !== null && isset($byid[$message['replyto']])) {
+                $messages[$index]['replyquote'] = $this->quote($messages[$byid[$message['replyto']]]);
+            }
+        }
+
+        return ['messages' => $messages, 'reactions' => $reactions, 'redactions' => $redactions];
+    }
+
+    /**
+     * Build the quote shown above a reply.
+     *
+     * @param array $message A formatted message.
+     * @return array{id: string, name: string, excerpt: string}
+     */
+    public function quote(array $message): array {
+        if ($message['kind'] === self::KIND_REDACTED) {
+            $excerpt = get_string('messagedeleted', 'block_matrixchat');
+        } else if (isset($message['media'])) {
+            $excerpt = $message['media']['name'];
+        } else {
+            $excerpt = html_entity_decode(strip_tags(str_replace('<br>', ' ', $message['html'])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        return [
+            'id' => $message['id'],
+            'name' => $message['sender']['name'],
+            'excerpt' => shorten_text(trim(preg_replace('/\s+/u', ' ', $excerpt)), self::EXCERPT_LENGTH),
+        ];
+    }
+
+    /**
+     * Format a reaction event.
+     *
+     * @param array $event Raw m.reaction event.
+     * @param array $users Resolved senders.
+     * @return array|null Null for redacted or malformed reactions.
+     */
+    public function format_reaction(array $event, array $users = []): ?array {
+        $eventid = $event['event_id'] ?? '';
+        $sender = $event['sender'] ?? '';
+        $relates = $event['content']['m.relates_to'] ?? null;
+        if (
+            !is_string($eventid) || $eventid === '' || !is_string($sender) || $sender === ''
+            || !is_array($relates) || ($relates['rel_type'] ?? '') !== 'm.annotation'
+            || !is_string($relates['event_id'] ?? null) || !is_string($relates['key'] ?? null) || $relates['key'] === ''
+        ) {
+            return null;
+        }
+        $user = $users[$sender] ?? null;
+        return [
+            'id' => $eventid,
+            'targetid' => $relates['event_id'],
+            'key' => \core_text::substr($relates['key'], 0, course_chat::MAX_REACTION_LENGTH),
+            'sender' => [
+                'matrixid' => $sender,
+                'name' => $user['fullname'] ?? $this->fallback_name($sender, $this->members[$sender] ?? null),
+            ],
+            'isown' => $this->ownmatrixid !== null && $sender === $this->ownmatrixid,
+            'timestamp' => (int) floor(((int) ($event['origin_server_ts'] ?? 0)) / 1000),
+        ];
+    }
+
+    /**
+     * Format a redaction event.
+     *
+     * @param array $event Raw m.room.redaction event.
+     * @return array|null
+     */
+    public function format_redaction(array $event): ?array {
+        $eventid = $event['event_id'] ?? '';
+        // Room versions 11+ carry the target in the content, older ones at the top level.
+        $target = $event['content']['redacts'] ?? $event['redacts'] ?? '';
+        if (!is_string($eventid) || $eventid === '' || !is_string($target) || $target === '') {
+            return null;
+        }
+        return ['id' => $eventid, 'targetid' => $target];
     }
 
     /**
@@ -117,9 +231,15 @@ class event_formatter {
         $unsigned = is_array($event['unsigned'] ?? null) ? $event['unsigned'] : [];
         $timestamp = (int) floor(((int) ($event['origin_server_ts'] ?? 0)) / 1000);
 
+        // A reply references the message it answers.
+        $replyto = null;
+        $relates = $content['m.relates_to'] ?? null;
+        if (is_array($relates) && is_string($relates['m.in_reply_to']['event_id'] ?? null)) {
+            $replyto = $relates['m.in_reply_to']['event_id'];
+        }
+
         // An edit event replaces the content of an earlier event.
         $replaces = null;
-        $relates = $content['m.relates_to'] ?? null;
         if (is_array($relates) && ($relates['rel_type'] ?? '') === 'm.replace' && is_string($relates['event_id'] ?? null)) {
             $replaces = $relates['event_id'];
             $content = is_array($content['m.new_content'] ?? null) ? $content['m.new_content'] : $content;
@@ -162,6 +282,7 @@ class event_formatter {
             'isown' => $isown,
             'edited' => $edited,
             'replaces' => $replaces,
+            'replyto' => $replyto,
             'txnid' => isset($unsigned['transaction_id']) && is_string($unsigned['transaction_id'])
                 ? $unsigned['transaction_id'] : null,
         ];

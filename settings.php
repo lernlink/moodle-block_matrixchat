@@ -77,6 +77,19 @@ if ($ADMIN->fulltree) {
         \block_matrixchat\local\upload_manager::DEFAULT_FILETYPES,
     ));
 
+    $settings->add(new admin_setting_heading(
+        'block_matrixchat/notificationheading',
+        get_string('settings:notificationheading', 'block_matrixchat'),
+        get_string('settings:notificationheading_desc', 'block_matrixchat'),
+    ));
+
+    $settings->add(new admin_setting_configcheckbox(
+        'block_matrixchat/notificationsenabled',
+        get_string('settings:notificationsenabled', 'block_matrixchat'),
+        get_string('settings:notificationsenabled_desc', 'block_matrixchat'),
+        1,
+    ));
+
     $settings->add(new admin_setting_configtext(
         'block_matrixchat/tokenlifetime',
         get_string('settings:tokenlifetime', 'block_matrixchat'),

@@ -16,8 +16,9 @@
 /**
  * Controller of the course chat block.
  *
- * Loads the history, polls for updates, sends messages with optimistic
- * rendering and handles the empty, error and access states.
+ * Loads the history, polls for updates, sends messages, files, reactions and
+ * replies with optimistic rendering, deletes own messages and handles the
+ * empty, error and access states.
  *
  * @module     block_matrixchat/chat
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
@@ -25,6 +26,9 @@
  */
 
 import {getString} from 'core/str';
+import Modal from 'core/modal';
+import ModalDeleteCancel from 'core/modal_delete_cancel';
+import ModalEvents from 'core/modal_events';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import * as Repository from './repository';
@@ -50,6 +54,12 @@ const SELECTORS = {
     ATTACH_IMAGE: '[data-action="attach-image"]',
     ATTACH_FILE: '[data-action="attach-file"]',
     EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
+    REACT: '[data-action="react"]',
+    TOGGLE_REACTION: '[data-action="toggle-reaction"]',
+    REPLY: '[data-action="reply"]',
+    DELETE: '[data-action="delete"]',
+    JUMP_TO: '[data-action="jump-to"]',
+    IMAGE_LINK: '.block_matrixchat-media-image',
 };
 
 /** Milliseconds to wait before sending a read marker. */
@@ -80,7 +90,7 @@ class Chat {
         this.memberCount = root.querySelector(SELECTORS.MEMBERCOUNT);
         this.roomName = root.querySelector(SELECTORS.ROOMNAME);
 
-        this.list = new MessageList(this.log);
+        this.list = new MessageList(this.log, {canPost: config.canPost, canDelete: config.canDelete});
         this.before = null;
         this.since = null;
         this.hasOlder = false;
@@ -94,7 +104,7 @@ class Chat {
         const composerForm = root.querySelector(SELECTORS.COMPOSER);
         this.composer = composerForm ? new Composer(composerForm, {
             maxLength: config.maxLength,
-            onSend: (body) => this.send(body),
+            onSend: (body, reply) => this.send(body, reply),
             root,
         }) : null;
 
@@ -114,37 +124,7 @@ class Chat {
      * Wire up DOM events.
      */
     registerEvents() {
-        this.root.addEventListener('click', (event) => {
-            const retryLoad = event.target.closest(SELECTORS.RETRY_LOAD);
-            if (retryLoad) {
-                this.load();
-                return;
-            }
-            const retrySend = event.target.closest(SELECTORS.RETRY_SEND);
-            if (retrySend) {
-                const message = retrySend.closest(SELECTORS.MESSAGE);
-                if (message) {
-                    this.retry(message.dataset.eventid);
-                }
-                return;
-            }
-            if (event.target.closest(SELECTORS.NEW_MESSAGES)) {
-                this.list.scrollToBottom();
-                this.hideNewMessages();
-                return;
-            }
-            if (event.target.closest(SELECTORS.EMOJI_TOGGLE) && this.composer) {
-                this.composer.toggleEmojiPicker();
-                return;
-            }
-            if (event.target.closest(SELECTORS.ATTACH_IMAGE) && this.uploader) {
-                this.uploader.pick(true);
-                return;
-            }
-            if (event.target.closest(SELECTORS.ATTACH_FILE) && this.uploader) {
-                this.uploader.pick(false);
-            }
-        });
+        this.root.addEventListener('click', (event) => this.handleClick(event));
 
         this.log.addEventListener('scroll', () => {
             if (this.list.isAtBottom()) {
@@ -169,6 +149,50 @@ class Chat {
     }
 
     /**
+     * Delegated click handling for all actions of the block.
+     *
+     * @param {MouseEvent} event
+     */
+    handleClick(event) {
+        const target = event.target;
+        const message = target.closest(SELECTORS.MESSAGE);
+        const eventId = message ? message.dataset.eventid : null;
+
+        if (target.closest(SELECTORS.RETRY_LOAD)) {
+            this.load();
+        } else if (target.closest(SELECTORS.RETRY_SEND) && eventId) {
+            this.retry(eventId);
+        } else if (target.closest(SELECTORS.NEW_MESSAGES)) {
+            this.list.scrollToBottom();
+            this.hideNewMessages();
+        } else if (target.closest(SELECTORS.EMOJI_TOGGLE) && this.composer) {
+            this.composer.toggleEmojiPicker();
+        } else if (target.closest(SELECTORS.ATTACH_IMAGE) && this.uploader) {
+            this.uploader.pick(true);
+        } else if (target.closest(SELECTORS.ATTACH_FILE) && this.uploader) {
+            this.uploader.pick(false);
+        } else if (target.closest(SELECTORS.TOGGLE_REACTION) && eventId) {
+            this.toggleReaction(eventId, target.closest(SELECTORS.TOGGLE_REACTION).dataset.key);
+        } else if (target.closest(SELECTORS.REACT) && eventId && this.composer) {
+            this.composer.pickEmoji((emoji) => this.react(eventId, emoji));
+        } else if (target.closest(SELECTORS.REPLY) && eventId && this.composer) {
+            const quote = this.list.quoteOf(eventId);
+            if (quote) {
+                this.composer.setReply(quote);
+            }
+        } else if (target.closest(SELECTORS.DELETE) && eventId) {
+            this.confirmDelete(eventId);
+        } else if (target.closest(SELECTORS.JUMP_TO)) {
+            this.jumpTo(target.closest(SELECTORS.JUMP_TO).dataset.target);
+        } else if (target.closest(SELECTORS.IMAGE_LINK)) {
+            event.preventDefault();
+            const link = target.closest(SELECTORS.IMAGE_LINK);
+            const image = link.querySelector('img');
+            this.openImage(link.getAttribute('href'), image ? image.getAttribute('alt') : '');
+        }
+    }
+
+    /**
      * Initial load of the newest page.
      *
      * @returns {Promise<void>}
@@ -188,7 +212,11 @@ class Chat {
             this.clearState();
             this.list.container.innerHTML = '';
             this.list.knownIds.clear();
+            this.list.reactions.clear();
+            this.list.redacted.clear();
+            await this.list.applyRedactions(result.redactions);
             await this.list.append(result.messages);
+            await this.list.applyReactions(result.reactions);
             const unread = await this.list.insertUnreadSeparator(this.readMarker);
             if (unread) {
                 this.list.scrollTo(unread);
@@ -228,7 +256,9 @@ class Chat {
             const result = await Repository.getMessages(this.config.courseId, this.before, this.config.pageSize);
             this.before = result.before || null;
             this.hasOlder = this.before !== null;
+            await this.list.applyRedactions(result.redactions);
             await this.list.prepend(result.messages);
+            await this.list.applyReactions(result.reactions);
             if (!this.hasOlder && this.observer) {
                 this.observer.disconnect();
             }
@@ -255,6 +285,8 @@ class Chat {
             const result = await Repository.getUpdates(this.config.courseId, this.since);
             this.since = result.since || this.since;
             await this.receive(result.messages);
+            await this.list.applyReactions(result.reactions);
+            await this.list.applyRedactions(result.redactions);
             this.clearTransientState();
         } catch (error) {
             if (error && PERMANENT_ERRORS[error.errorcode]) {
@@ -280,7 +312,7 @@ class Chat {
         const atBottom = this.list.isAtBottom();
         const fresh = [];
         for (const message of messages) {
-            // A message of ours that is still shown as "sending": confirm it instead of adding it twice.
+            // A message of ours that is still shown as "sending": swap in the server version.
             const local = message.txnid ? this.pending.get(message.txnid) : null;
             if (local) {
                 await this.list.replace(local.localId, message);
@@ -343,6 +375,33 @@ class Chat {
     }
 
     /**
+     * Send a message with optimistic rendering.
+     *
+     * @param {string} body
+     * @param {Object|null} [reply=null] Quote of the message replied to.
+     * @returns {Promise<void>}
+     */
+    async send(body, reply = null) {
+        const txnId = this.createTxnId();
+        const localId = `local-${txnId}`;
+        const message = {
+            ...this.localMessage(localId),
+            kind: 'text',
+            html: this.escape(body).replace(/\n/g, '<br>'),
+            state: 'sending',
+        };
+        if (reply) {
+            message.replyto = reply.id;
+            message.replyquote = reply;
+        }
+        this.pending.set(txnId, {localId, body, replyTo: reply ? reply.id : ''});
+        this.clearState();
+        await this.list.append([message]);
+        this.list.scrollToBottom();
+        await this.transmit(txnId);
+    }
+
+    /**
      * Upload a file with optimistic rendering.
      *
      * @param {File} file
@@ -351,10 +410,9 @@ class Chat {
     async sendFile(file) {
         const txnId = this.createTxnId();
         const localId = `local-${txnId}`;
-        const now = Math.floor(Date.now() / 1000);
         const isImage = file.type.startsWith('image/');
         const message = {
-            id: localId,
+            ...this.localMessage(localId),
             kind: isImage ? 'image' : 'file',
             html: '',
             media: {
@@ -366,6 +424,25 @@ class Chat {
                 width: 0,
                 height: 0,
             },
+            state: 'uploading',
+        };
+        this.pending.set(txnId, {localId, file});
+        this.clearState();
+        await this.list.append([message]);
+        this.list.scrollToBottom();
+        await this.transmit(txnId);
+    }
+
+    /**
+     * Skeleton of a message shown before the server confirms it.
+     *
+     * @param {string} localId
+     * @returns {Object}
+     */
+    localMessage(localId) {
+        const now = Math.floor(Date.now() / 1000);
+        return {
+            id: localId,
             timestamp: now,
             datetime: new Date(now * 1000).toISOString(),
             timelabel: new Date(now * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
@@ -374,13 +451,192 @@ class Chat {
             sender: {matrixid: 'self', userid: 0, name: '', avatarurl: ''},
             isown: true,
             edited: false,
-            state: 'uploading',
         };
-        this.pending.set(txnId, {localId, file});
-        this.clearState();
-        await this.list.append([message]);
-        this.list.scrollToBottom();
+    }
+
+    /**
+     * Retry a failed message.
+     *
+     * @param {string} localId
+     * @returns {Promise<void>}
+     */
+    async retry(localId) {
+        const txnId = localId.replace(/^local-/, '');
+        const entry = this.pending.get(txnId);
+        if (!entry) {
+            return;
+        }
+        this.list.markSending(localId, Boolean(entry.file));
         await this.transmit(txnId);
+    }
+
+    /**
+     * Call the web service (or upload endpoint) for a pending message.
+     *
+     * @param {string} txnId
+     * @returns {Promise<void>}
+     */
+    async transmit(txnId) {
+        const entry = this.pending.get(txnId);
+        if (!entry) {
+            return;
+        }
+        const pending = new Pending('block_matrixchat/chat:send');
+        try {
+            const result = entry.file
+                ? await this.uploader.upload(entry.file, txnId)
+                : await Repository.sendMessage(this.config.courseId, entry.body, txnId, entry.replyTo || '');
+            if (this.pending.has(txnId)) {
+                this.list.confirm(entry.localId, result.eventid);
+                this.pending.delete(txnId);
+            }
+            this.poller.resetBackoff();
+            this.poller.pollNow();
+        } catch (error) {
+            if (error && PERMANENT_ERRORS[error.errorcode]) {
+                await this.showError(error, false);
+            } else if (error && error.errorcode && error.errorcode.startsWith('error:file')) {
+                // Validation errors of uploads are final: drop the message and explain.
+                await this.showState('upload', 'warning', false, error.message);
+                this.stateRegion.dataset.transient = '1';
+                const element = this.list.find(entry.localId);
+                if (element) {
+                    element.remove();
+                }
+                this.pending.delete(txnId);
+                return;
+            }
+            await this.list.markFailed(entry.localId);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Add a reaction to a message.
+     *
+     * @param {string} eventId
+     * @param {string} key
+     * @returns {Promise<void>}
+     */
+    async react(eventId, key) {
+        if (this.list.ownReactionId(eventId, key)) {
+            return;
+        }
+        const pending = new Pending('block_matrixchat/chat:react');
+        try {
+            const result = await Repository.react(this.config.courseId, eventId, key, this.createTxnId());
+            await this.list.addReaction({
+                id: result.eventid,
+                targetid: eventId,
+                key,
+                sender: {matrixid: 'self', name: await getString('you', 'block_matrixchat')},
+                isown: true,
+                timestamp: Math.floor(Date.now() / 1000),
+            });
+        } catch (error) {
+            await this.showError(error, false, true);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Add or remove the user's reaction with a key.
+     *
+     * @param {string} eventId
+     * @param {string} key
+     * @returns {Promise<void>}
+     */
+    async toggleReaction(eventId, key) {
+        const own = this.list.ownReactionId(eventId, key);
+        if (!own) {
+            await this.react(eventId, key);
+            return;
+        }
+        const pending = new Pending('block_matrixchat/chat:unreact');
+        try {
+            await Repository.redactEvent(this.config.courseId, own, this.createTxnId());
+            await this.list.removeReaction(own);
+        } catch (error) {
+            await this.showError(error, false, true);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Ask for confirmation, then delete an own message.
+     *
+     * @param {string} eventId
+     * @returns {Promise<void>}
+     */
+    async confirmDelete(eventId) {
+        const modal = await ModalDeleteCancel.create({
+            title: getString('deletemessage', 'block_matrixchat'),
+            body: getString('deletemessageconfirm', 'block_matrixchat'),
+            show: true,
+            removeOnClose: true,
+        });
+        modal.getRoot().on(ModalEvents.delete, () => {
+            this.deleteMessage(eventId);
+        });
+    }
+
+    /**
+     * Delete an own message.
+     *
+     * @param {string} eventId
+     * @returns {Promise<void>}
+     */
+    async deleteMessage(eventId) {
+        const pending = new Pending('block_matrixchat/chat:delete');
+        try {
+            await Repository.redactEvent(this.config.courseId, eventId, this.createTxnId());
+            await this.list.markRedacted(eventId);
+        } catch (error) {
+            await this.showError(error, false, true);
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Scroll to a shown message and highlight it.
+     *
+     * @param {string} eventId
+     */
+    jumpTo(eventId) {
+        const element = this.list.find(eventId);
+        if (!element) {
+            return;
+        }
+        this.list.scrollTo(element);
+        this.list.highlight(element);
+        element.focus({preventScroll: true});
+    }
+
+    /**
+     * Show an image in a modal.
+     *
+     * @param {string} url
+     * @param {string} name
+     * @returns {Promise<void>}
+     */
+    async openImage(url, name) {
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = name;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'block_matrixchat-lightbox text-center';
+        wrapper.appendChild(image);
+        await Modal.create({
+            title: name,
+            body: wrapper.outerHTML,
+            large: true,
+            show: true,
+            removeOnClose: true,
+        });
     }
 
     /**
@@ -408,95 +664,6 @@ class Chat {
             return `${Math.round(bytes / 1024)} KB`;
         }
         return `${bytes} B`;
-    }
-
-    /**
-     * Send a message with optimistic rendering.
-     *
-     * @param {string} body
-     * @returns {Promise<void>}
-     */
-    async send(body) {
-        const txnId = this.createTxnId();
-        const localId = `local-${txnId}`;
-        const now = Math.floor(Date.now() / 1000);
-        const message = {
-            id: localId,
-            kind: 'text',
-            html: this.escape(body).replace(/\n/g, '<br>'),
-            timestamp: now,
-            datetime: new Date(now * 1000).toISOString(),
-            timelabel: new Date(now * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
-            daykey: this.lastDayKey() || new Date().toISOString().slice(0, 10),
-            daylabel: '',
-            sender: {matrixid: 'self', userid: 0, name: '', avatarurl: ''},
-            isown: true,
-            edited: false,
-            state: 'sending',
-        };
-        this.pending.set(txnId, {localId, body});
-        this.clearState();
-        await this.list.append([message]);
-        this.list.scrollToBottom();
-        await this.transmit(txnId);
-    }
-
-    /**
-     * Retry a failed message.
-     *
-     * @param {string} localId
-     * @returns {Promise<void>}
-     */
-    async retry(localId) {
-        const txnId = localId.replace(/^local-/, '');
-        const entry = this.pending.get(txnId);
-        if (!entry) {
-            return;
-        }
-        this.list.markSending(localId, Boolean(entry.file));
-        await this.transmit(txnId);
-    }
-
-    /**
-     * Call the web service for a pending message.
-     *
-     * @param {string} txnId
-     * @returns {Promise<void>}
-     */
-    async transmit(txnId) {
-        const entry = this.pending.get(txnId);
-        if (!entry) {
-            return;
-        }
-        const pending = new Pending('block_matrixchat/chat:send');
-        try {
-            const result = entry.file
-                ? await this.uploader.upload(entry.file, txnId)
-                : await Repository.sendMessage(this.config.courseId, entry.body, txnId);
-            if (this.pending.has(txnId)) {
-                this.list.confirm(entry.localId, result.eventid);
-                this.pending.delete(txnId);
-            }
-            this.poller.resetBackoff();
-            this.poller.pollNow();
-        } catch (error) {
-            if (error && PERMANENT_ERRORS[error.errorcode]) {
-                await this.showError(error, false);
-            } else if (error && error.errorcode && error.errorcode.startsWith('error:file')) {
-                // Validation errors of uploads are final: drop the message and explain.
-                await this.showState('upload', 'warning', false, error.message);
-                this.stateRegion.dataset.transient = '1';
-                const element = this.list.find(entry.localId);
-                if (element) {
-                    element.remove();
-                }
-                this.pending.delete(txnId);
-                return;
-            }
-            await this.list.markFailed(entry.localId);
-        } finally {
-            pending.resolve();
-        }
     }
 
     /**
@@ -650,6 +817,7 @@ class Chat {
  * @param {number} config.pageSize
  * @param {number} config.maxLength
  * @param {boolean} config.canPost
+ * @param {boolean} config.canDelete
  * @param {boolean} config.uploadEnabled
  * @param {string} config.uploadUrl
  * @param {number} config.maxUploadBytes

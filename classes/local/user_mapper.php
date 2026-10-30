@@ -43,6 +43,8 @@ class user_mapper {
     public function __construct(
         /** @var \context_course Course context. */
         protected \context_course $context,
+        /** @var bool Whether to resolve avatar URLs (needs a page/theme, not available in cron). */
+        protected bool $withavatars = true,
     ) {
     }
 
@@ -90,12 +92,16 @@ class user_mapper {
                     $matrixuserid = $record->matrixuserid;
                     $user = clone $record;
                     unset($user->matrixuserid);
-                    $picture = new \user_picture($user);
-                    $picture->size = self::AVATAR_SIZE;
+                    $avatarurl = '';
+                    if ($this->withavatars) {
+                        $picture = new \user_picture($user);
+                        $picture->size = self::AVATAR_SIZE;
+                        $avatarurl = $picture->get_url($PAGE)->out(false);
+                    }
                     $this->resolved[$matrixuserid] = [
                         'userid' => (int) $user->id,
                         'fullname' => fullname($user, $canviewfullnames),
-                        'avatarurl' => $picture->get_url($PAGE)->out(false),
+                        'avatarurl' => $avatarurl,
                     ];
                 }
             }

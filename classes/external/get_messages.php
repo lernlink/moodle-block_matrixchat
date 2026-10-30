@@ -72,6 +72,8 @@ class get_messages extends chat_function {
 
         return [
             'messages' => $page['messages'],
+            'reactions' => $page['reactions'],
+            'redactions' => $page['redactions'],
             'before' => $page['before'],
             'since' => $page['since'],
             'room' => [
@@ -79,6 +81,7 @@ class get_messages extends chat_function {
                 'membercount' => $summary['membercount'],
             ],
             'canpost' => $coursechat->can_post(),
+            'candelete' => $coursechat->can_delete_own(),
             'readmarker' => $readmarker,
         ];
     }
@@ -91,6 +94,8 @@ class get_messages extends chat_function {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'messages' => self::messages_structure(),
+            'reactions' => self::reactions_structure(),
+            'redactions' => self::redactions_structure(),
             'before' => new external_value(
                 PARAM_RAW,
                 'Cursor for the next older page, null at the start of the room',
@@ -102,6 +107,7 @@ class get_messages extends chat_function {
                 'membercount' => new external_value(PARAM_INT, 'Number of joined members'),
             ]),
             'canpost' => new external_value(PARAM_BOOL, 'Whether the user may send messages'),
+            'candelete' => new external_value(PARAM_BOOL, 'Whether the user may delete own messages'),
             'readmarker' => new external_value(
                 PARAM_RAW,
                 'Event id the user has read up to, only on the newest page',

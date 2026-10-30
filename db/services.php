@@ -52,6 +52,22 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'block/matrixchat:view',
     ],
+    'block_matrixchat_react' => [
+        'classname' => \block_matrixchat\external\react::class,
+        'description' => 'React to a message of the course room with an emoji.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'block/matrixchat:post',
+    ],
+    'block_matrixchat_redact_event' => [
+        'classname' => \block_matrixchat\external\redact_event::class,
+        'description' => 'Delete an own message, attachment or reaction.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'block/matrixchat:deleteown',
+    ],
     'block_matrixchat_send_message' => [
         'classname' => \block_matrixchat\external\send_message::class,
         'description' => 'Send a text message to the course room.',

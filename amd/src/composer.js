@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The message composer: input handling, send button state, expand toggle and emoji picker.
+ * The message composer: input handling, send button state, expand toggle,
+ * emoji picker and reply state.
  *
  * Enter sends, Shift+Enter inserts a line break. The send button is disabled
  * while the input is empty or whitespace only.
@@ -24,6 +25,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {getString} from 'core/str';
 import initialiseEmojiPicker from 'core/emoji/picker';
 
 const SELECTORS = {
@@ -32,6 +34,9 @@ const SELECTORS = {
     EXPAND: '[data-action="toggle-expand"]',
     EMOJI_CONTAINER: '[data-region="emoji-picker-container"]',
     EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
+    REPLY_BAR: '[data-region="reply-bar"]',
+    REPLY_LABEL: '[data-region="reply-label"]',
+    CANCEL_REPLY: '[data-action="cancel-reply"]',
 };
 
 const CLASSES = {
@@ -43,7 +48,7 @@ export default class Composer {
      * @param {HTMLFormElement} form The composer form.
      * @param {Object} options
      * @param {number} options.maxLength Maximum message length.
-     * @param {Function} options.onSend Called with the trimmed body; returns a promise.
+     * @param {Function} options.onSend Called with the trimmed body and the reply target (or null).
      * @param {HTMLElement} [options.root] Element containing all emoji toggle buttons (defaults to the form).
      */
     constructor(form, {maxLength, onSend, root = null}) {
@@ -53,7 +58,11 @@ export default class Composer {
         this.sendButton = form.querySelector(SELECTORS.SEND);
         this.expandButton = form.querySelector(SELECTORS.EXPAND);
         this.emojiContainer = form.querySelector(SELECTORS.EMOJI_CONTAINER);
+        this.replyBar = form.querySelector(SELECTORS.REPLY_BAR);
+        this.replyLabel = form.querySelector(SELECTORS.REPLY_LABEL);
         this.emojiInitialised = false;
+        this.emojiCallback = null;
+        this.reply = null;
         this.maxLength = maxLength;
         this.onSend = onSend;
 
@@ -73,6 +82,13 @@ export default class Composer {
                     this.hideEmojiPicker();
                     this.input.focus();
                 }
+            });
+        }
+        const cancelReply = form.querySelector(SELECTORS.CANCEL_REPLY);
+        if (cancelReply) {
+            cancelReply.addEventListener('click', () => {
+                this.clearReply();
+                this.input.focus();
             });
         }
         this.updateSendState();
@@ -96,7 +112,7 @@ export default class Composer {
     }
 
     /**
-     * Enter sends, Shift+Enter inserts a newline.
+     * Enter sends, Shift+Enter inserts a newline, Escape cancels a reply.
      *
      * @param {KeyboardEvent} event
      */
@@ -104,6 +120,9 @@ export default class Composer {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
             event.preventDefault();
             this.submit();
+        } else if (event.key === 'Escape' && this.reply) {
+            event.preventDefault();
+            this.clearReply();
         }
     }
 
@@ -115,11 +134,13 @@ export default class Composer {
         if (body === '' || body.length > this.maxLength) {
             return;
         }
+        const reply = this.reply;
         this.input.value = '';
         this.updateSendState();
         this.hideEmojiPicker();
+        this.clearReply();
         this.input.focus();
-        this.onSend(body);
+        this.onSend(body, reply);
     }
 
     /**
@@ -137,13 +158,49 @@ export default class Composer {
     }
 
     /**
-     * Show or hide the emoji picker.
+     * Start replying to a message.
+     *
+     * @param {Object} quote {id, name, excerpt}
+     * @returns {Promise<void>}
+     */
+    async setReply(quote) {
+        this.reply = quote;
+        if (this.replyBar && this.replyLabel) {
+            const label = await getString('replyingto', 'block_matrixchat', quote.name);
+            this.replyLabel.textContent = quote.excerpt ? `${label}: ${quote.excerpt}` : label;
+            this.replyBar.classList.remove('d-none');
+        }
+        this.input.focus();
+    }
+
+    /**
+     * Cancel the reply.
+     */
+    clearReply() {
+        this.reply = null;
+        if (this.replyBar) {
+            this.replyBar.classList.add('d-none');
+        }
+    }
+
+    /**
+     * The message currently replied to.
+     *
+     * @returns {Object|null}
+     */
+    getReply() {
+        return this.reply;
+    }
+
+    /**
+     * Show or hide the emoji picker (insert mode).
      */
     toggleEmojiPicker() {
         if (!this.emojiContainer) {
             return;
         }
         if (this.emojiContainer.classList.contains('d-none')) {
+            this.emojiCallback = null;
             this.showEmojiPicker();
         } else {
             this.hideEmojiPicker();
@@ -152,14 +209,33 @@ export default class Composer {
     }
 
     /**
+     * Open the emoji picker and hand the chosen emoji to a callback instead of the input.
+     *
+     * @param {Function} callback Receives the emoji.
+     */
+    pickEmoji(callback) {
+        if (!this.emojiContainer) {
+            return;
+        }
+        this.emojiCallback = callback;
+        this.showEmojiPicker();
+    }
+
+    /**
      * Show the emoji picker, initialising it on first use.
      */
     showEmojiPicker() {
         if (!this.emojiInitialised) {
             initialiseEmojiPicker(this.emojiContainer, (emoji) => {
-                this.insertAtCursor(emoji);
+                const callback = this.emojiCallback;
+                this.emojiCallback = null;
                 this.hideEmojiPicker();
-                this.input.focus();
+                if (callback) {
+                    callback(emoji);
+                } else {
+                    this.insertAtCursor(emoji);
+                    this.input.focus();
+                }
             });
             this.emojiInitialised = true;
         }
@@ -179,6 +255,7 @@ export default class Composer {
             return;
         }
         this.emojiContainer.classList.add('d-none');
+        this.emojiCallback = null;
         this.setEmojiToggleState(false);
     }
 
@@ -202,7 +279,11 @@ export default class Composer {
         if (this.emojiContainer.classList.contains('d-none')) {
             return;
         }
-        if (event.target.closest(SELECTORS.EMOJI_CONTAINER) || event.target.closest(SELECTORS.EMOJI_TOGGLE)) {
+        if (
+            event.target.closest(SELECTORS.EMOJI_CONTAINER)
+            || event.target.closest(SELECTORS.EMOJI_TOGGLE)
+            || event.target.closest('[data-action="react"]')
+        ) {
             return;
         }
         this.hideEmojiPicker();
@@ -235,6 +316,7 @@ export default class Composer {
         } else {
             this.sendButton.disabled = true;
             this.hideEmojiPicker();
+            this.clearReply();
         }
     }
 }

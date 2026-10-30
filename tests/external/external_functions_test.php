@@ -35,6 +35,8 @@ use core_external\external_api;
  * @covers     \block_matrixchat\external\get_messages
  * @covers     \block_matrixchat\external\get_updates
  * @covers     \block_matrixchat\external\mark_read
+ * @covers     \block_matrixchat\external\react
+ * @covers     \block_matrixchat\external\redact_event
  * @covers     \block_matrixchat\external\send_message
  */
 final class external_functions_test extends \advanced_testcase {
@@ -121,13 +123,30 @@ final class external_functions_test extends \advanced_testcase {
         $this->assertTrue($result['messages'][0]['isown']);
         $this->assertSame('Hi there', $result['messages'][0]['html']);
 
+        $this->assertSame([], $result['reactions']);
+        $this->assertSame([], $result['redactions']);
+
         $this->queue_responses([$this->json(200, new \stdClass())]);
         $result = external_api::clean_returnvalue(
             mark_read::execute_returns(),
             mark_read::execute($course->id, '$sent'),
         );
         $this->assertTrue($result['status']);
-        $request = end($this->history)['request'];
+
+        $this->queue_responses([$this->json(200, ['event_id' => '$r'])]);
+        $result = external_api::clean_returnvalue(react::execute_returns(), react::execute($course->id, '$old', '👍', 'txnr'));
+        $this->assertSame('$r', $result['eventid']);
+
+        $this->queue_responses([
+            $this->json(200, ['event_id' => '$sent', 'sender' => '@student:example.org', 'type' => 'm.room.message']),
+            $this->json(200, ['event_id' => '$x']),
+        ]);
+        $result = external_api::clean_returnvalue(
+            redact_event::execute_returns(),
+            redact_event::execute($course->id, '$sent', 'txnx'),
+        );
+        $this->assertSame('$x', $result['redactionid']);
+        $request = $this->history[7]['request'];
         $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/read_markers', $request->getUri()->getPath());
         $this->assertSame(['m.fully_read' => '$sent', 'm.read' => '$sent'], json_decode((string) $request->getBody(), true));
 

@@ -53,6 +53,7 @@
 /* Message log. */
 .block_matrixchat-log {
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     padding: 0.5rem 0;
     scroll-behavior: smooth;
@@ -81,6 +82,7 @@
     display: flex;
     gap: 0.75rem;
     padding: 0.5rem 1rem;
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 
@@ -208,10 +210,153 @@
     opacity: 0.6;
 }
 
+/* Quotes (replies). */
+.block_matrixchat-quote {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+    background: var(--block_matrixchat-muted-bg);
+    border: 0;
+    border-left: 3px solid var(--block_matrixchat-accent);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.875em;
+    color: inherit;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.block_matrixchat-quote:focus-visible {
+    outline: 2px solid var(--block_matrixchat-accent);
+}
+
+.block_matrixchat-message-highlight {
+    animation: block_matrixchat-flash 1.5s ease-out;
+}
+
+@keyframes block_matrixchat-flash {
+    from {
+        background: var(--block_matrixchat-muted-bg);
+    }
+
+    to {
+        background: transparent;
+    }
+}
+
+/* Reactions. */
+.block_matrixchat-reactions:empty {
+    display: none;
+}
+
+.block_matrixchat-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+}
+
+.block_matrixchat-reaction {
+    border: 1px solid var(--block_matrixchat-border);
+    border-radius: 1rem;
+    padding: 0 0.5rem;
+    line-height: 1.5;
+    background: var(--bs-body-bg, #fff);
+    color: inherit;
+}
+
+.block_matrixchat-reaction-own {
+    border-color: var(--block_matrixchat-accent);
+    background: var(--block_matrixchat-muted-bg);
+}
+
+.block_matrixchat-reactioncount {
+    font-size: 0.75em;
+    margin-left: 0.125rem;
+}
+
+/* Message actions appear on hover or keyboard focus. */
+.block_matrixchat-bubble {
+    position: relative;
+}
+
+.block_matrixchat-actions {
+    position: absolute;
+    top: -0.25rem;
+    right: 0;
+    display: none;
+    gap: 0;
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid var(--block_matrixchat-border);
+    border-radius: 0.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.block_matrixchat-actions .icon {
+    margin: 0;
+}
+
+.block_matrixchat-message:hover .block_matrixchat-actions,
+.block_matrixchat-message:focus-within .block_matrixchat-actions {
+    display: flex;
+}
+
+@media (hover: none) {
+    .block_matrixchat-actions {
+        position: static;
+        display: flex;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+}
+
 /* Composer. */
 .block_matrixchat-composer {
     border-top: 1px solid var(--block_matrixchat-border);
     padding: 0.75rem 1rem 0.5rem;
+}
+
+.block_matrixchat-composergrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.25rem;
+    row-gap: 0.5rem;
+    align-items: end;
+}
+
+.block_matrixchat-sidecell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.block_matrixchat-kebab .icon,
+.block_matrixchat-expand .icon {
+    margin: 0;
+}
+
+.block_matrixchat-replybar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-left: 3px solid var(--block_matrixchat-accent);
+    background: var(--block_matrixchat-muted-bg);
+    border-radius: 0.25rem;
+}
+
+.block_matrixchat-replybar.d-none {
+    display: none;
+}
+
+.block_matrixchat-replylabel {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .block_matrixchat-input {
@@ -226,7 +371,6 @@
 }
 
 .block_matrixchat-expand .icon {
-    margin: 0;
     transition: transform 0.15s ease;
 }
 
@@ -236,9 +380,16 @@
 
 .block_matrixchat-toolbar {
     gap: 0.5rem;
-    margin-top: 0.5rem;
     padding-top: 0.5rem;
     border-top: 1px solid var(--block_matrixchat-border);
+}
+
+/* Lightbox. */
+.block_matrixchat-lightbox img {
+    max-width: 100%;
+    max-height: 75vh;
+    display: block;
+    margin: 0 auto;
 }
 
 .block_matrixchat-send {

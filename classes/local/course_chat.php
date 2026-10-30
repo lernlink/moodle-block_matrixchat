@@ -50,8 +50,10 @@ class course_chat {
     /** @var int Default maximum message length when the setting is unset. */
     public const DEFAULT_MAX_MESSAGE_LENGTH = 4000;
 
-    /** @var array RoomEventFilter limiting history to message events. */
-    protected const EVENT_FILTER = ['types' => ['m.room.message']];
+    /** @var array RoomEventFilter limiting history to messages, reactions and redactions. */
+    public const EVENT_FILTER = ['types' => ['m.room.message', 'm.reaction', 'm.room.redaction']];
+    /** @var int Maximum length of a reaction key. */
+    public const MAX_REACTION_LENGTH = 32;
 
     /** @var room|null The resolved room (lazy). */
     protected ?room $room = null;
@@ -165,6 +167,15 @@ class course_chat {
     }
 
     /**
+     * Whether the user may delete their own messages.
+     *
+     * @return bool
+     */
+    public function can_delete_own(): bool {
+        return has_capability('block/matrixchat:deleteown', $this->context, $this->user);
+    }
+
+    /**
      * Determine the state of the chat for the user without contacting the homeserver.
      *
      * @return string One of the STATUS_* constants.
@@ -233,8 +244,7 @@ class course_chat {
             self::EVENT_FILTER,
         ));
 
-        return [
-            'messages' => $this->get_formatter()->format_events($page['chunk']),
+        return $this->get_formatter()->format_page($page['chunk']) + [
             // The start of the room is reached when a page comes back empty; the spec also allows
             // servers to omit "end" in that case.
             'before' => empty($page['chunk']) ? null : $page['end'],
@@ -267,8 +277,7 @@ class course_chat {
             self::EVENT_FILTER,
         ));
 
-        return [
-            'messages' => $this->get_formatter()->format_events($page['chunk']),
+        return $this->get_formatter()->format_page($page['chunk']) + [
             'since' => $page['end'] ?? $since,
         ];
     }
@@ -281,7 +290,7 @@ class course_chat {
      * @return string The event id.
      * @throws chat_exception
      */
-    public function send_text(string $body, string $txnid): string {
+    public function send_text(string $body, string $txnid, ?string $replyto = null): string {
         $this->require_access('block/matrixchat:post');
 
         $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
@@ -292,13 +301,67 @@ class course_chat {
         if (\core_text::strlen($body) > $maxlength) {
             throw new chat_exception(chat_exception::MESSAGETOOLONG, $maxlength);
         }
+        $content = ['msgtype' => 'm.text', 'body' => $body];
+        if ($replyto !== null && $replyto !== '') {
+            $this->validate_eventid($replyto);
+            $content['m.relates_to'] = ['m.in_reply_to' => ['event_id' => $replyto]];
+        }
         $room = $this->get_room();
 
         return $this->call_as_user(fn(string $token): string => $this->get_client()->send_message(
             $token,
             $room->roomid,
             $txnid,
-            ['msgtype' => 'm.text', 'body' => $body],
+            $content,
+        ));
+    }
+
+    /**
+     * React to a message with an emoji.
+     *
+     * @param string $eventid The message reacted to.
+     * @param string $key The reaction, usually a single emoji.
+     * @param string $txnid Client transaction id.
+     * @return string The id of the reaction event.
+     * @throws chat_exception
+     */
+    public function react(string $eventid, string $key, string $txnid): string {
+        $this->require_access('block/matrixchat:post');
+        $this->validate_eventid($eventid);
+        $key = trim($key);
+        if ($key === '' || \core_text::strlen($key) > self::MAX_REACTION_LENGTH || preg_match('/[\p{C}<>&"]/u', $key)) {
+            throw new chat_exception(chat_exception::INVALIDREACTION);
+        }
+        $room = $this->get_room();
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->send_event(
+            $token,
+            $room->roomid,
+            'm.reaction',
+            $txnid,
+            ['m.relates_to' => ['rel_type' => 'm.annotation', 'event_id' => $eventid, 'key' => $key]],
+        ));
+    }
+
+    /**
+     * Delete (redact) an event the user sent: a message, an attachment or a reaction.
+     *
+     * @param string $eventid The event to redact.
+     * @param string $txnid Client transaction id.
+     * @return string The id of the redaction event.
+     * @throws chat_exception When the event was sent by somebody else.
+     */
+    public function redact_own(string $eventid, string $txnid): string {
+        $this->require_access('block/matrixchat:deleteown');
+        $event = $this->fetch_event($eventid);
+        if (($event['sender'] ?? null) !== $this->get_matrix_userid()) {
+            throw new chat_exception(chat_exception::NOTOWNEVENT);
+        }
+        $room = $this->get_room();
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->redact_event(
+            $token,
+            $room->roomid,
+            $eventid,
+            $txnid,
         ));
     }
 

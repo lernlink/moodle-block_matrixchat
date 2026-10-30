@@ -65,6 +65,8 @@ class get_updates extends chat_function {
 
         return [
             'messages' => $result['messages'],
+            'reactions' => $result['reactions'],
+            'redactions' => $result['redactions'],
             'since' => $result['since'],
         ];
     }
@@ -77,6 +79,8 @@ class get_updates extends chat_function {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'messages' => self::messages_structure(),
+            'reactions' => self::reactions_structure(),
+            'redactions' => self::redactions_structure(),
             'since' => new external_value(PARAM_RAW, 'Cursor for the next call'),
         ]);
     }
