@@ -19,6 +19,8 @@
     --block_matrixchat-muted-bg: var(--bs-secondary-bg, var(--light, #f1f1f1));
     --block_matrixchat-accent: var(--bs-primary, var(--primary, #0f6cbf));
     --block_matrixchat-own-bg: var(--bs-tertiary-bg, var(--light, #f8f9fa));
+    /* Translucent overlay: darkens in the light theme, lightens in the Boost dark mode. */
+    --block_matrixchat-hover-bg: rgba(var(--bs-emphasis-color-rgb, 0, 0, 0), 0.05);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--block_matrixchat-border);
@@ -303,6 +305,17 @@
 .block_matrixchat-message:hover .block_matrixchat-actions,
 .block_matrixchat-message:focus-within .block_matrixchat-actions {
     display: flex;
+}
+
+/* The whole row is highlighted while its actions are shown, as in Element. */
+.block_matrixchat-message:focus-within {
+    background: var(--block_matrixchat-hover-bg);
+}
+
+@media (hover: hover) {
+    .block_matrixchat-message:hover {
+        background: var(--block_matrixchat-hover-bg);
+    }
 }
 
 @media (hover: none) {
