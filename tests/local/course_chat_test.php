@@ -1,0 +1,361 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_matrixchat\local;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../matrix_test_helper_trait.php');
+
+use block_matrixchat\matrix_test_helper_trait;
+
+/**
+ * Tests for the course chat: access states, room isolation and room operations.
+ *
+ * @package    block_matrixchat
+ * @category   test
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_matrixchat\local\course_chat
+ * @covers     \block_matrixchat\local\room_resolver
+ * @covers     \block_matrixchat\local\room
+ */
+final class course_chat_test extends \advanced_testcase {
+    use matrix_test_helper_trait;
+
+    /** @var string Room id of course A. */
+    protected const ROOM_A = '!roomA:example.org';
+    /** @var string Room id of course B. */
+    protected const ROOM_B = '!roomB:example.org';
+
+    /**
+     * Reset the mocked client.
+     */
+    protected function tearDown(): void {
+        $this->reset_matrix_mock();
+        parent::tearDown();
+    }
+
+    /**
+     * The status reflects configuration, capability, enrolment and Matrix account.
+     */
+    public function test_get_status(): void {
+        $this->resetAfterTest();
+        $this->mock_matrix([]);
+        $generator = $this->getDataGenerator();
+
+        $plain = $generator->create_course();
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $plain->id, 'student');
+        $this->assertSame(course_chat::STATUS_NOTCONFIGURED, course_chat::for_course($plain->id, $student)->get_status());
+
+        $this->configure_matrix();
+        $this->assertSame(course_chat::STATUS_NOTCONFIGURED, course_chat::for_course($plain->id, $student)->get_status());
+
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $this->assertSame(course_chat::STATUS_NOACCESS, course_chat::for_course($course->id, $student)->get_status());
+
+        $generator->enrol_user($student->id, $course->id, 'student');
+        $this->assertSame(course_chat::STATUS_NOMATRIXUSER, course_chat::for_course($course->id, $student)->get_status());
+
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->assertSame(course_chat::STATUS_OK, course_chat::for_course($course->id, $student)->get_status());
+
+        $suspended = $generator->create_user();
+        $this->set_matrix_userid($suspended, '@suspended:example.org');
+        $generator->enrol_user($suspended->id, $course->id, 'student', 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $this->assertSame(course_chat::STATUS_NOTENROLLED, course_chat::for_course($course->id, $suspended)->get_status());
+
+        $admin = get_admin();
+        $this->assertSame(course_chat::STATUS_NOTENROLLED, course_chat::for_course($course->id, $admin)->get_status());
+
+        // Disabling the subsystem hides the chat again.
+        set_config('enablecommunicationsubsystem', 0);
+        $this->assertSame(course_chat::STATUS_NOTCONFIGURED, course_chat::for_course($course->id, $student)->get_status());
+    }
+
+    /**
+     * A user enrolled in two courses only ever reaches the room of the course they are in.
+     */
+    public function test_room_isolation(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $generator = $this->getDataGenerator();
+
+        $coursea = $this->create_course_with_room(self::ROOM_A, 'Room A');
+        $courseb = $this->create_course_with_room(self::ROOM_B, 'Room B');
+        $student = $generator->create_user();
+        $generator->enrol_user($student->id, $coursea->id, 'student');
+        $generator->enrol_user($student->id, $courseb->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'user-token']),
+            $this->json(200, ['joined_rooms' => [self::ROOM_A, self::ROOM_B]]),
+            $this->json(200, ['chunk' => [$this->text_event('$a', '@x:example.org', 'In A', 1700000000)],
+                'start' => 'sA', 'end' => 'eA']),
+            $this->json(200, ['joined' => ['@student:example.org' => []]]),
+        ]);
+
+        $chata = course_chat::for_course($coursea->id, $student);
+        $this->assertSame(self::ROOM_A, $chata->get_room()->roomid);
+        $this->assertSame('Room A', $chata->get_room()->name);
+        $page = $chata->fetch_history(null);
+        $this->assertSame(['$a'], array_column($page['messages'], 'id'));
+        $this->assertSame('sA', $page['since']);
+        $this->assertSame('eA', $page['before']);
+        $this->assertSame(['name' => 'Room A', 'membercount' => 1], $chata->get_room_summary());
+
+        $uris = $this->requested_uris();
+        $this->assertStringContainsString(rawurlencode(self::ROOM_A), $uris[2]);
+        foreach ($uris as $uri) {
+            $this->assertStringNotContainsString(rawurlencode(self::ROOM_B), $uri);
+        }
+
+        // The same user in course B reaches room B only; the token is reused, membership is checked per room.
+        $this->mock_matrix([
+            $this->json(200, ['joined_rooms' => [self::ROOM_A, self::ROOM_B]]),
+            $this->json(200, ['chunk' => [], 'start' => 'sB']),
+            $this->json(200, ['joined' => []]),
+        ]);
+        $chatb = course_chat::for_course($courseb->id, $student);
+        $this->assertSame(self::ROOM_B, $chatb->get_room()->roomid);
+        $page = $chatb->fetch_history(null);
+        $this->assertSame([], $page['messages']);
+        $this->assertNull($page['before'], 'An empty page marks the start of the room');
+        $this->assertStringContainsString(rawurlencode(self::ROOM_B), $this->requested_uris()[1]);
+        foreach ($this->requested_uris() as $uri) {
+            $this->assertStringNotContainsString(rawurlencode(self::ROOM_A), $uri);
+        }
+    }
+
+    /**
+     * A pending invitation is accepted on first use; the membership check is cached per session.
+     */
+    public function test_join_on_invite(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'user-token']),
+            $this->json(200, ['joined_rooms' => []]),
+            $this->json(200, ['room_id' => self::ROOM_A]),
+            $this->json(200, ['chunk' => [], 'start' => 's']),
+            $this->json(200, ['joined' => []]),
+            $this->json(200, ['chunk' => [], 'start' => 's']),
+        ]);
+
+        $chat = course_chat::for_course($course->id, $student);
+        $chat->fetch_history(null);
+        $chat->fetch_history(null);
+
+        $uris = $this->requested_uris();
+        $this->assertCount(6, $uris);
+        $this->assertStringEndsWith('/_matrix/client/v3/joined_rooms', $uris[1]);
+        $this->assertStringEndsWith('/_matrix/client/v3/join/' . rawurlencode(self::ROOM_A), $uris[2]);
+        $this->assertSame('POST', $this->history[2]['request']->getMethod());
+        $this->assertStringContainsString('/messages', $uris[3]);
+        $this->assertStringContainsString('/joined_members', $uris[4]);
+        $this->assertStringContainsString('/messages', $uris[5], 'The second page needs no membership check');
+    }
+
+    /**
+     * A user the homeserver does not let in gets a "not member" error.
+     */
+    public function test_not_member(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'user-token']),
+            $this->json(200, ['joined_rooms' => []]),
+            $this->json(403, ['errcode' => 'M_FORBIDDEN', 'error' => 'You are not invited to this room.']),
+        ]);
+
+        $this->expectException(chat_exception::class);
+        $this->expectExceptionMessage(get_string(chat_exception::NOTMEMBER, 'block_matrixchat'));
+        course_chat::for_course($course->id, $student)->fetch_history(null);
+    }
+
+    /**
+     * A rejected user token is replaced once and the call retried.
+     */
+    public function test_token_refresh_on_unknown_token(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'stale-token']),
+            $this->json(200, ['joined_rooms' => [self::ROOM_A]]),
+            $this->json(401, ['errcode' => 'M_UNKNOWN_TOKEN', 'error' => 'expired']),
+            $this->json(200, ['access_token' => 'fresh-token']),
+            $this->json(200, ['event_id' => '$sent']),
+        ]);
+
+        $eventid = course_chat::for_course($course->id, $student)->send_text('Hello', 'txn1');
+
+        $this->assertSame('$sent', $eventid);
+        $this->assertSame('Bearer stale-token', $this->history[2]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer admin-token', $this->history[3]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer fresh-token', $this->history[4]['request']->getHeaderLine('Authorization'));
+        $this->assertSame(
+            ['msgtype' => 'm.text', 'body' => 'Hello'],
+            json_decode((string) $this->history[4]['request']->getBody(), true),
+        );
+    }
+
+    /**
+     * Sending validates the body and the capability.
+     */
+    public function test_send_text_validation(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+        $this->mock_matrix([]);
+        $chat = course_chat::for_course($course->id, $student);
+
+        try {
+            $chat->send_text("  \n ", 'txn');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::EMPTYMESSAGE, $e->errorcode);
+        }
+
+        set_config('maxmessagelength', 5, 'block_matrixchat');
+        try {
+            $chat->send_text('Too long', 'txn');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::MESSAGETOOLONG, $e->errorcode);
+        }
+
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('block/matrixchat:post', CAP_PROHIBIT, $roleid, \context_course::instance($course->id)->id);
+        role_assign($roleid, $student->id, \context_course::instance($course->id)->id);
+        try {
+            $chat->send_text('Hi', 'txn');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOACCESS, $e->errorcode);
+        }
+        $this->assertCount(0, $this->history, 'No request may reach the homeserver');
+    }
+
+    /**
+     * Access errors are raised before any request is made.
+     */
+    public function test_require_access(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $this->mock_matrix([]);
+
+        $outsider = $this->getDataGenerator()->create_user();
+        try {
+            course_chat::for_course($course->id, $outsider)->fetch_updates('cursor');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOACCESS, $e->errorcode);
+        }
+
+        try {
+            course_chat::for_course($course->id, get_admin())->fetch_updates('cursor');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTENROLLED, $e->errorcode);
+        }
+
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        try {
+            course_chat::for_course($course->id, $student)->fetch_updates('cursor');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOMATRIXUSER, $e->errorcode);
+        }
+
+        $this->set_matrix_userid($student, '@student:example.org');
+        try {
+            course_chat::for_course($course->id, $student)->fetch_updates('bad cursor!');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
+        }
+        try {
+            course_chat::for_course($course->id, $student)->fetch_history('<script>');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
+        }
+
+        $this->assertCount(0, $this->history);
+    }
+
+    /**
+     * Updates are fetched forwards from the cursor and the cursor advances.
+     */
+    public function test_fetch_updates(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, ['chunk' => [$this->text_event('$n', '@student:example.org', 'New', 1700000000)],
+                'start' => 'c1', 'end' => 'c2']),
+            $this->json(200, ['chunk' => [], 'start' => 'c2']),
+            $this->json(200, ['joined' => []]),
+        ]));
+
+        $chat = course_chat::for_course($course->id, $student);
+        $result = $chat->fetch_updates('c1');
+        $this->assertSame(['$n'], array_column($result['messages'], 'id'));
+        $this->assertTrue($result['messages'][0]['isown']);
+        $this->assertSame('c2', $result['since']);
+
+        $result = $chat->fetch_updates('c2');
+        $this->assertSame([], $result['messages']);
+        $this->assertSame('c2', $result['since'], 'Without an end token the cursor stays');
+
+        parse_str($this->history[2]['request']->getUri()->getQuery(), $query);
+        $this->assertSame('f', $query['dir']);
+        $this->assertSame('c1', $query['from']);
+        $this->assertSame((string) course_chat::MAX_PAGE_SIZE, $query['limit']);
+    }
+}

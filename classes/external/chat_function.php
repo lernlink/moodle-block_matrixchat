@@ -1,0 +1,92 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_matrixchat\external;
+
+use block_matrixchat\local\chat_exception;
+use block_matrixchat\local\course_chat;
+use core_external\external_api;
+use core_external\external_multiple_structure;
+use core_external\external_single_structure;
+use core_external\external_value;
+
+/**
+ * Shared plumbing of the chat external functions.
+ *
+ * @package    block_matrixchat
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+abstract class chat_function extends external_api {
+    /**
+     * Validate the course context and build the course chat of the current user.
+     *
+     * The room is resolved from the course id on the server; the client never names a room.
+     *
+     * @param int $courseid The course id.
+     * @return course_chat
+     * @throws chat_exception When the user is not allowed into the course.
+     */
+    protected static function prepare(int $courseid): course_chat {
+        $context = \context_course::instance($courseid);
+        try {
+            self::validate_context($context);
+        } catch (\require_login_exception $e) {
+            if (!isloggedin() || isguestuser()) {
+                throw $e;
+            }
+            throw new chat_exception(chat_exception::NOTENROLLED, null, $e->getMessage());
+        }
+        return course_chat::for_course($courseid);
+    }
+
+    /**
+     * Structure of a single message as sent to the browser.
+     *
+     * @return external_single_structure
+     */
+    protected static function message_structure(): external_single_structure {
+        return new external_single_structure([
+            'id' => new external_value(PARAM_RAW, 'Matrix event id'),
+            'kind' => new external_value(PARAM_ALPHA, 'text, notice, image, file, redacted or unsupported'),
+            'html' => new external_value(PARAM_RAW, 'Sanitised HTML of the message body'),
+            'timestamp' => new external_value(PARAM_INT, 'Unix timestamp of the event'),
+            'datetime' => new external_value(PARAM_RAW, 'ISO 8601 timestamp for the time element'),
+            'timelabel' => new external_value(PARAM_TEXT, 'Localised time of day'),
+            'daykey' => new external_value(PARAM_RAW, 'Day of the event in the user timezone, YYYY-MM-DD'),
+            'daylabel' => new external_value(PARAM_TEXT, 'Localised date for the day separator'),
+            'sender' => new external_single_structure([
+                'matrixid' => new external_value(PARAM_RAW, 'Matrix user id of the sender'),
+                'userid' => new external_value(PARAM_INT, 'Moodle user id of the sender, 0 when unknown'),
+                'name' => new external_value(PARAM_TEXT, 'Display name of the sender'),
+                'avatarurl' => new external_value(PARAM_URL, 'Avatar URL, empty when unknown'),
+            ]),
+            'isown' => new external_value(PARAM_BOOL, 'Whether the current user sent the message'),
+            'edited' => new external_value(PARAM_BOOL, 'Whether the message has been edited'),
+            'replaces' => new external_value(PARAM_RAW, 'Event id this edit replaces, or null', VALUE_OPTIONAL),
+            'txnid' => new external_value(PARAM_RAW, 'Transaction id when sent by this user session', VALUE_OPTIONAL),
+        ]);
+    }
+
+    /**
+     * Structure of a list of messages.
+     *
+     * @return external_multiple_structure
+     */
+    protected static function messages_structure(): external_multiple_structure {
+        return new external_multiple_structure(self::message_structure(), 'Messages, oldest first');
+    }
+}

@@ -1,0 +1,62 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Web service calls of the course chat.
+ *
+ * @module     block_matrixchat/repository
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import Ajax from 'core/ajax';
+
+/**
+ * Load a page of history.
+ *
+ * @param {number} courseId
+ * @param {string} before Cursor of the previous page, empty for the newest page.
+ * @param {number} limit Page size, 0 for the site default.
+ * @returns {Promise<Object>}
+ */
+export const getMessages = (courseId, before = '', limit = 0) => Ajax.call([{
+    methodname: 'block_matrixchat_get_messages',
+    args: {courseid: courseId, before, limit},
+}])[0];
+
+/**
+ * Load events newer than a cursor.
+ *
+ * @param {number} courseId
+ * @param {string} since
+ * @returns {Promise<Object>}
+ */
+export const getUpdates = (courseId, since) => Ajax.call([{
+    methodname: 'block_matrixchat_get_updates',
+    args: {courseid: courseId, since},
+}])[0];
+
+/**
+ * Send a text message.
+ *
+ * @param {number} courseId
+ * @param {string} body
+ * @param {string} txnId Transaction id, reused on retry so the server deduplicates.
+ * @returns {Promise<Object>}
+ */
+export const sendMessage = (courseId, body, txnId) => Ajax.call([{
+    methodname: 'block_matrixchat_send_message',
+    args: {courseid: courseId, body, txnid: txnId},
+}])[0];

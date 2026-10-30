@@ -1,0 +1,23 @@
+# Deviations from the Figma design
+
+The Figma screens show a 1:1 chat ("Maria Mustermann"); the block renders the
+course room, which is a group. Every deviation below has a reason and, where
+one exists, the client question from SPEC section 13.
+
+| Area | Figma | Implementation | Reason / question |
+|------|-------|----------------|-------------------|
+| Header | Avatar of one person with a badge, name, "•••" | Room avatar (group icon), room name, member count. No badge, no "•••". | Group room (Q2). Badge meaning unknown (Q4). Menu content unknown (Q5). The markup for header tools exists behind `mediaenabled`. |
+| Block title | "Mein Chat" above the narrow variant only | Moodle block title ("My chat" / "Mein Chat", configurable per instance). Visually hidden in the wide layout, still announced to screen readers. | The block header is rendered by the theme; hiding it per layout is done with a container query. |
+| Message styles | Two styles: full width without avatar, indented with avatar | Own messages: full width, light background, no avatar. Others: avatar + name, grouped within five minutes. | Q3 default. |
+| Sender name | Not shown for the person with the avatar | Name shown on the first message of a group | Required in a group room and for accessibility. |
+| Date separator | `12.02.2024` | Localised date via `userdate()` (`strftimedate`), e.g. "12. Februar 2024" in German | Locale rules; exact `dd.mm.yyyy` can be set in the language customisation if wanted. |
+| Time of message | Not shown | Small time label next to the sender name | Needed to make grouping understandable; BITV benefits from a `<time>` element. |
+| Composer | Textarea with "^" and SENDEN; icons for image, attachment, emoji | Textarea, "^" expands the composer height (Q5 default), SEND button. Media and emoji icons are **hidden in phase 1** because they would do nothing yet. | Phase 2 (Q8). Non-functional controls fail WCAG expectations. |
+| Composer "•••" | Shown next to SENDEN | Hidden | Q5. |
+| Layout switch | Two separate screens | One block that switches at 600 px of its own width using a CSS container query | Boost Union regions have different widths independent of the viewport. |
+| Colours and fonts | Client branding (custom font, blue lines) | Bootstrap CSS variables only (`--bs-primary`, `--bs-border-color`, ...) with Bootstrap 4 fallbacks | Branding lives in the client's Boost Union SCSS; the plugin must stay generic for the Plugins directory. |
+| Scroll area | Fixed, roughly 520 px tall | 520 px in side regions, 70 vh in content regions, configurable per instance | SPEC section 6. |
+| Loading older messages | Not in the design | Infinite scroll upwards with a spinner | SPEC section 5.2. |
+| New messages while scrolled up | Not in the design | "New messages" pill at the bottom of the log | SPEC section 5.2. |
+| Failed message | Not in the design | "Could not be sent. Retry" under the message | SPEC section 5.3. |
+| Course header region (Boost Union) | — | Not supported | The region is too narrow and has no height; documented in README. |

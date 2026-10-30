@@ -1,0 +1,41 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_matrixchat/notice
+
+    A state message, optionally with a retry button.
+
+    Context variables required for this template:
+    * state - State key, used as a CSS hook.
+    * type - Bootstrap alert type (info, warning, danger).
+    * message - The text to show.
+    * retry - Whether to show a "Try again" button.
+
+    Example context (json):
+    {
+        "state": "unreachable",
+        "type": "warning",
+        "message": "The chat server cannot be reached at the moment.",
+        "retry": true
+    }
+}}
+<div class="block_matrixchat-notice alert alert-{{type}} mb-0" data-region="notice" data-state="{{state}}" role="status">
+    <p class="mb-0">{{message}}</p>
+    {{#retry}}
+        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-action="retry-load">{{#str}} tryagain, block_matrixchat {{/str}}</button>
+    {{/retry}}
+</div>

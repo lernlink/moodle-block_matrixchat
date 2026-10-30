@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_matrixchat/composer
+
+    Message composer: textarea, expand toggle, send button and (phase 2) media tools.
+
+    Context variables required for this template:
+    * uniqid - Unique id prefix for form element ids.
+    * maxlength - Maximum message length.
+    * mediaenabled - Whether the media tool buttons are shown.
+
+    Example context (json):
+    {
+        "uniqid": "block_matrixchat_2",
+        "maxlength": 4000,
+        "mediaenabled": false
+    }
+}}
+<form class="block_matrixchat-composer" data-region="composer" autocomplete="off">
+    <div class="block_matrixchat-inputrow d-flex align-items-end">
+        <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
+        <textarea id="{{uniqid}}_input" class="form-control block_matrixchat-input" data-region="input" rows="2"
+                  maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
+        <button type="button" class="btn btn-link block_matrixchat-expand p-1 ml-1 ms-1" data-action="toggle-expand"
+                aria-expanded="false" aria-controls="{{uniqid}}_input"
+                aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
+            {{#pix}} t/collapsed_empty, core {{/pix}}
+        </button>
+    </div>
+    <div class="block_matrixchat-toolbar d-flex align-items-center">
+        {{#mediaenabled}}
+            <div class="block_matrixchat-mediatools d-flex align-items-center" data-region="composer-tools">
+                <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-image" disabled
+                        aria-label="{{#str}} attachimage, block_matrixchat {{/str}}">
+                    {{#pix}} e/insert_edit_image, core {{/pix}}
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-file" disabled
+                        aria-label="{{#str}} attachfile, block_matrixchat {{/str}}">
+                    {{#pix}} e/insert_file, core {{/pix}}
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-1" data-action="emoji" disabled
+                        aria-label="{{#str}} insertemoji, block_matrixchat {{/str}}">
+                    {{#pix}} e/emoticons, core {{/pix}}
+                </button>
+            </div>
+        {{/mediaenabled}}
+        <div class="flex-grow-1"></div>
+        <button type="submit" class="btn btn-secondary btn-sm text-uppercase block_matrixchat-send" data-action="send" disabled>
+            {{#str}} send, block_matrixchat {{/str}}
+        </button>
+    </div>
+</form>

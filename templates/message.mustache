@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_matrixchat/message
+
+    A single chat message. Own messages are rendered full width without an
+    avatar; messages of others show avatar and name unless grouped with the
+    previous message of the same sender.
+
+    Context variables required for this template:
+    * id - Event id (or a local id while sending).
+    * kind - text, notice, image, file, redacted or unsupported.
+    * html - Sanitised HTML body (already escaped on the server).
+    * datetime - ISO 8601 timestamp.
+    * timelabel - Localised time.
+    * sender - Object with name and avatarurl.
+    * isown - Whether the current user sent it.
+    * grouped - Whether avatar and name are hidden (same sender as the previous message).
+    * edited - Whether the message was edited.
+    * redacted - Whether the message was deleted on the homeserver.
+    * state - Optional: "sending" or "failed".
+    * sending - Whether the message is being sent.
+    * failed - Whether sending failed.
+
+    Example context (json):
+    {
+        "id": "$abc",
+        "kind": "text",
+        "html": "Hello",
+        "datetime": "2024-02-12T10:00:00+00:00",
+        "timelabel": "10:00",
+        "sender": {"name": "Maria Mustermann", "avatarurl": ""},
+        "isown": false,
+        "grouped": false,
+        "edited": false,
+        "redacted": false,
+        "state": "",
+        "sending": false,
+        "failed": false
+    }
+}}
+<article class="block_matrixchat-message block_matrixchat-kind-{{kind}}{{#isown}} block_matrixchat-message-own{{/isown}}{{#grouped}} block_matrixchat-message-grouped{{/grouped}}{{#state}} block_matrixchat-message-{{state}}{{/state}}"
+         data-region="message" data-eventid="{{id}}" data-sender="{{sender.matrixid}}" data-timestamp="{{timestamp}}" data-daykey="{{daykey}}">
+    {{^isown}}
+        <div class="block_matrixchat-avatar flex-shrink-0" aria-hidden="true">
+            {{#sender.avatarurl}}
+                <img src="{{sender.avatarurl}}" alt="" class="rounded-circle" width="40" height="40" loading="lazy">
+            {{/sender.avatarurl}}
+            {{^sender.avatarurl}}
+                <span class="block_matrixchat-avatar-fallback rounded-circle">{{#pix}} i/user, core {{/pix}}</span>
+            {{/sender.avatarurl}}
+        </div>
+    {{/isown}}
+    <div class="block_matrixchat-bubble min-w-0 flex-grow-1">
+        <div class="block_matrixchat-meta small">
+            {{^isown}}<span class="block_matrixchat-sendername font-weight-bold fw-bold">{{sender.name}}</span>{{/isown}}
+            {{#isown}}<span class="block_matrixchat-sendername font-weight-bold fw-bold">{{#str}} you, block_matrixchat {{/str}}</span>{{/isown}}
+            <time class="block_matrixchat-time text-muted" datetime="{{datetime}}">{{timelabel}}</time>
+        </div>
+        <div class="block_matrixchat-body" data-region="body">
+            {{^redacted}}{{{html}}}{{/redacted}}
+            {{#redacted}}<em class="text-muted">{{#str}} messagedeleted, block_matrixchat {{/str}}</em>{{/redacted}}
+            {{#edited}}<span class="block_matrixchat-edited small text-muted"> {{#str}} edited, block_matrixchat {{/str}}</span>{{/edited}}
+        </div>
+        <div class="block_matrixchat-status small" data-region="status">
+            {{#sending}}<span class="text-muted">{{#str}} messagestate:sending, block_matrixchat {{/str}}</span>{{/sending}}
+            {{#failed}}
+                <span class="text-danger">{{#str}} failedtosend, block_matrixchat {{/str}}</span>
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="retry">{{#str}} retry, block_matrixchat {{/str}}</button>
+            {{/failed}}
+        </div>
+    </div>
+</article>

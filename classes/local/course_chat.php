@@ -1,0 +1,485 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_matrixchat\local;
+
+/**
+ * The course chat as seen by one user: access checks and room operations.
+ *
+ * The block and the external functions both go through this class. Status
+ * checks ({@see get_status()}) never contact the homeserver so that they can
+ * run during page rendering; everything else does.
+ *
+ * @package    block_matrixchat
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class course_chat {
+    /** @var string The user may use the chat. */
+    public const STATUS_OK = 'ok';
+    /** @var string The course has no usable Matrix room. */
+    public const STATUS_NOTCONFIGURED = 'notconfigured';
+    /** @var string The user may not view the chat. */
+    public const STATUS_NOACCESS = 'noaccess';
+    /** @var string The user is not an enrolled participant (e.g. admin). */
+    public const STATUS_NOTENROLLED = 'notenrolled';
+    /** @var string The user has no Matrix account yet. */
+    public const STATUS_NOMATRIXUSER = 'nomatrixuser';
+
+    /** @var string Pagination tokens from Synapse and other servers: opaque, printable, bounded. */
+    public const CURSOR_PATTERN = '/^[A-Za-z0-9._~:\-]{1,512}$/';
+    /** @var int Hard upper bound of events per page. */
+    public const MAX_PAGE_SIZE = 100;
+    /** @var int Default page size when the setting is unset. */
+    public const DEFAULT_PAGE_SIZE = 30;
+    /** @var int Default maximum message length when the setting is unset. */
+    public const DEFAULT_MAX_MESSAGE_LENGTH = 4000;
+
+    /** @var array RoomEventFilter limiting history to message events. */
+    protected const EVENT_FILTER = ['types' => ['m.room.message']];
+
+    /** @var room|null The resolved room (lazy). */
+    protected ?room $room = null;
+    /** @var bool Whether the room has been resolved. */
+    protected bool $roomresolved = false;
+    /** @var string|null Matrix id of the user (lazy). */
+    protected ?string $matrixuserid = null;
+    /** @var bool Whether the Matrix id has been resolved. */
+    protected bool $matrixuseridresolved = false;
+    /** @var matrix_client|null The Matrix client (lazy). */
+    protected ?matrix_client $client = null;
+    /** @var token_manager|null The token manager (lazy). */
+    protected ?token_manager $tokenmanager = null;
+    /** @var array|null Joined members keyed by Matrix id (lazy). */
+    protected ?array $members = null;
+
+    /**
+     * Constructor.
+     *
+     * @param \stdClass $course The course record.
+     * @param \context_course $context The course context.
+     * @param \stdClass $user The user acting on the chat.
+     * @param matrix_client|null $client Optional Matrix client (tests inject a mocked one).
+     */
+    public function __construct(
+        /** @var \stdClass The course. */
+        protected \stdClass $course,
+        /** @var \context_course The course context. */
+        protected \context_course $context,
+        /** @var \stdClass The acting user. */
+        protected \stdClass $user,
+        ?matrix_client $client = null,
+    ) {
+        $this->client = $client;
+    }
+
+    /**
+     * Create an instance for a course and the current user.
+     *
+     * @param int $courseid The course id.
+     * @param \stdClass|null $user The user, defaults to $USER.
+     * @return self
+     */
+    public static function for_course(int $courseid, ?\stdClass $user = null): self {
+        global $USER;
+        $course = get_course($courseid);
+        $context = \context_course::instance($course->id);
+        return new self($course, $context, $user ?? $USER);
+    }
+
+    /**
+     * The course record.
+     *
+     * @return \stdClass
+     */
+    public function get_course(): \stdClass {
+        return $this->course;
+    }
+
+    /**
+     * The course context.
+     *
+     * @return \context_course
+     */
+    public function get_context(): \context_course {
+        return $this->context;
+    }
+
+    /**
+     * The room bound to the course, or null when there is none.
+     *
+     * @return room|null
+     */
+    public function get_room(): ?room {
+        if (!$this->roomresolved) {
+            $this->room = room_resolver::get_course_room((int) $this->course->id, $this->context);
+            $this->roomresolved = true;
+        }
+        return $this->room;
+    }
+
+    /**
+     * The Matrix id of the user, or null when the provider has not created one yet.
+     *
+     * @return string|null
+     */
+    public function get_matrix_userid(): ?string {
+        if (!$this->matrixuseridresolved) {
+            $this->matrixuserid = user_mapper::get_matrix_userid((int) $this->user->id);
+            $this->matrixuseridresolved = true;
+        }
+        return $this->matrixuserid;
+    }
+
+    /**
+     * Whether the user may post.
+     *
+     * @return bool
+     */
+    public function can_post(): bool {
+        return has_capability('block/matrixchat:post', $this->context, $this->user);
+    }
+
+    /**
+     * Determine the state of the chat for the user without contacting the homeserver.
+     *
+     * @return string One of the STATUS_* constants.
+     */
+    public function get_status(): string {
+        if ($this->get_room() === null) {
+            return self::STATUS_NOTCONFIGURED;
+        }
+        if (!has_capability('block/matrixchat:view', $this->context, $this->user)) {
+            return self::STATUS_NOACCESS;
+        }
+        if (!is_enrolled($this->context, $this->user, '', true)) {
+            return self::STATUS_NOTENROLLED;
+        }
+        if ($this->get_matrix_userid() === null) {
+            return self::STATUS_NOMATRIXUSER;
+        }
+        return self::STATUS_OK;
+    }
+
+    /**
+     * Throw unless the user may use the chat.
+     *
+     * @param string $capability Additional capability to require, e.g. block/matrixchat:post.
+     * @throws chat_exception
+     */
+    public function require_access(string $capability = 'block/matrixchat:view'): void {
+        $status = $this->get_status();
+        switch ($status) {
+            case self::STATUS_OK:
+                break;
+            case self::STATUS_NOTCONFIGURED:
+                throw new chat_exception(chat_exception::NOTCONFIGURED);
+            case self::STATUS_NOTENROLLED:
+                throw new chat_exception(chat_exception::NOTENROLLED);
+            case self::STATUS_NOMATRIXUSER:
+                throw new chat_exception(chat_exception::NOMATRIXUSER);
+            default:
+                throw new chat_exception(chat_exception::NOACCESS);
+        }
+        if ($capability !== 'block/matrixchat:view' && !has_capability($capability, $this->context, $this->user)) {
+            throw new chat_exception(chat_exception::NOACCESS);
+        }
+    }
+
+    /**
+     * Load the newest page of history, or the page before a cursor.
+     *
+     * @param string|null $before Cursor returned as "before" by a previous call, or null for the newest page.
+     * @param int $limit Page size (0 = admin setting).
+     * @return array With keys "messages" (oldest first), "before" (cursor or null), "since" (cursor or null).
+     * @throws chat_exception
+     */
+    public function fetch_history(?string $before, int $limit = 0): array {
+        $this->require_access();
+        $before = $this->validate_cursor($before);
+        $limit = $this->normalise_limit($limit);
+        $room = $this->get_room();
+
+        $page = $this->call_as_user(fn(string $token): array => $this->get_client()->get_room_messages(
+            $token,
+            $room->roomid,
+            'b',
+            $before,
+            $limit,
+            self::EVENT_FILTER,
+        ));
+
+        return [
+            'messages' => $this->get_formatter()->format_events($page['chunk']),
+            // The start of the room is reached when a page comes back empty; the spec also allows
+            // servers to omit "end" in that case.
+            'before' => empty($page['chunk']) ? null : $page['end'],
+            // The "start" of a backwards page is the position of the newest event, the cursor for updates.
+            'since' => $before === null ? $page['start'] : null,
+        ];
+    }
+
+    /**
+     * Load events newer than a cursor.
+     *
+     * @param string $since Cursor from {@see fetch_history()} or a previous call.
+     * @return array With keys "messages" (oldest first) and "since" (new cursor).
+     * @throws chat_exception
+     */
+    public function fetch_updates(string $since): array {
+        $this->require_access();
+        $since = $this->validate_cursor($since);
+        if ($since === null) {
+            throw new chat_exception(chat_exception::INVALIDCURSOR);
+        }
+        $room = $this->get_room();
+
+        $page = $this->call_as_user(fn(string $token): array => $this->get_client()->get_room_messages(
+            $token,
+            $room->roomid,
+            'f',
+            $since,
+            self::MAX_PAGE_SIZE,
+            self::EVENT_FILTER,
+        ));
+
+        return [
+            'messages' => $this->get_formatter()->format_events($page['chunk']),
+            'since' => $page['end'] ?? $since,
+        ];
+    }
+
+    /**
+     * Send a plain text message.
+     *
+     * @param string $body The message text.
+     * @param string $txnid Client transaction id (alphanumeric, makes retries idempotent).
+     * @return string The event id.
+     * @throws chat_exception
+     */
+    public function send_text(string $body, string $txnid): string {
+        $this->require_access('block/matrixchat:post');
+
+        $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+        if ($body === '') {
+            throw new chat_exception(chat_exception::EMPTYMESSAGE);
+        }
+        $maxlength = self::get_max_message_length();
+        if (\core_text::strlen($body) > $maxlength) {
+            throw new chat_exception(chat_exception::MESSAGETOOLONG, $maxlength);
+        }
+        $room = $this->get_room();
+
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->send_message(
+            $token,
+            $room->roomid,
+            $txnid,
+            ['msgtype' => 'm.text', 'body' => $body],
+        ));
+    }
+
+    /**
+     * Name and member count of the room for the header.
+     *
+     * @return array{name: string, membercount: int}
+     */
+    public function get_room_summary(): array {
+        $room = $this->get_room();
+        return [
+            'name' => $room ? $room->name : '',
+            'membercount' => count($this->get_members()),
+        ];
+    }
+
+    /**
+     * Joined members of the room, cached for a few minutes.
+     *
+     * @return array Keyed by Matrix id, see {@see matrix_client::get_joined_members()}.
+     */
+    public function get_members(): array {
+        if ($this->members !== null) {
+            return $this->members;
+        }
+        $room = $this->get_room();
+        if ($room === null) {
+            return $this->members = [];
+        }
+        $cache = \cache::make('block_matrixchat', 'roommembers');
+        $cached = $cache->get($room->get_cache_key());
+        if (is_array($cached)) {
+            return $this->members = $cached;
+        }
+        try {
+            $members = $this->call_as_user(fn(string $token): array => $this->get_client()->get_joined_members(
+                $token,
+                $room->roomid,
+            ));
+        } catch (chat_exception $e) {
+            // The member list is cosmetic; never fail the chat because of it.
+            $members = [];
+        }
+        $cache->set($room->get_cache_key(), $members);
+        return $this->members = $members;
+    }
+
+    /**
+     * Run a callback with the user's access token, making sure the user is in the room.
+     *
+     * A rejected token is discarded and the call is retried once.
+     *
+     * @param callable $callback Receives the token.
+     * @return mixed The callback result.
+     * @throws chat_exception
+     */
+    protected function call_as_user(callable $callback) {
+        $token = $this->get_user_token();
+        $this->ensure_membership($token);
+        try {
+            return $callback($token);
+        } catch (matrix_api_exception $e) {
+            if (!$e->is_unknown_token()) {
+                throw $e;
+            }
+            $this->get_token_manager()->invalidate((int) $this->user->id);
+            return $callback($this->get_user_token());
+        }
+    }
+
+    /**
+     * Access token of the user.
+     *
+     * @return string
+     * @throws chat_exception
+     */
+    protected function get_user_token(): string {
+        $matrixuserid = $this->get_matrix_userid();
+        if ($matrixuserid === null) {
+            throw new chat_exception(chat_exception::NOMATRIXUSER);
+        }
+        return $this->get_token_manager()->get_token((int) $this->user->id, $matrixuserid);
+    }
+
+    /**
+     * Make sure the user has joined the room, accepting a pending invitation.
+     *
+     * The result is cached in the session for a few minutes.
+     *
+     * @param string $token The user's access token.
+     * @throws chat_exception When the user is neither joined nor invited.
+     */
+    protected function ensure_membership(string $token): void {
+        $room = $this->get_room();
+        $cache = \cache::make('block_matrixchat', 'membership');
+        $key = $room->get_cache_key();
+        if ($cache->get($key) === true) {
+            return;
+        }
+
+        $client = $this->get_client();
+        try {
+            $joined = $client->get_joined_rooms($token);
+            if (!in_array($room->roomid, $joined, true)) {
+                $client->join_room($token, $room->roomid);
+                // Membership changed: drop the cached member list.
+                \cache::make('block_matrixchat', 'roommembers')->delete($key);
+            }
+        } catch (matrix_api_exception $e) {
+            if ($e->is_forbidden()) {
+                throw new chat_exception(chat_exception::NOTMEMBER, null, $e->debuginfo);
+            }
+            throw $e;
+        }
+        $cache->set($key, true);
+    }
+
+    /**
+     * Validate a pagination cursor from the client.
+     *
+     * @param string|null $cursor The cursor.
+     * @return string|null Null for an empty cursor.
+     * @throws chat_exception When the cursor is malformed.
+     */
+    protected function validate_cursor(?string $cursor): ?string {
+        if ($cursor === null || $cursor === '') {
+            return null;
+        }
+        if (!preg_match(self::CURSOR_PATTERN, $cursor)) {
+            throw new chat_exception(chat_exception::INVALIDCURSOR);
+        }
+        return $cursor;
+    }
+
+    /**
+     * Clamp a requested page size.
+     *
+     * @param int $limit Requested size, 0 for the admin setting.
+     * @return int
+     */
+    protected function normalise_limit(int $limit): int {
+        if ($limit <= 0) {
+            $limit = (int) get_config('block_matrixchat', 'pagesize') ?: self::DEFAULT_PAGE_SIZE;
+        }
+        return max(1, min(self::MAX_PAGE_SIZE, $limit));
+    }
+
+    /**
+     * Maximum message length from the admin setting.
+     *
+     * @return int
+     */
+    public static function get_max_message_length(): int {
+        $max = (int) get_config('block_matrixchat', 'maxmessagelength');
+        return $max > 0 ? $max : self::DEFAULT_MAX_MESSAGE_LENGTH;
+    }
+
+    /**
+     * The Matrix client.
+     *
+     * @return matrix_client
+     */
+    protected function get_client(): matrix_client {
+        if ($this->client === null) {
+            $this->client = matrix_client::from_config();
+        }
+        return $this->client;
+    }
+
+    /**
+     * The token manager.
+     *
+     * @return token_manager
+     */
+    protected function get_token_manager(): token_manager {
+        if ($this->tokenmanager === null) {
+            $this->tokenmanager = new token_manager($this->get_client());
+        }
+        return $this->tokenmanager;
+    }
+
+    /**
+     * An event formatter for this user and room.
+     *
+     * @return event_formatter
+     */
+    protected function get_formatter(): event_formatter {
+        return new event_formatter(
+            $this->context,
+            new user_mapper($this->context),
+            $this->get_matrix_userid(),
+            $this->get_members(),
+        );
+    }
+}

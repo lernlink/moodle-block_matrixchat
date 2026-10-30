@@ -1,0 +1,104 @@
+# Integration notes: block_matrixchat and the Moodle Matrix provider
+
+Findings from the Moodle 4.5.15 source (`communication/`,
+`communication/provider/matrix/`) and from a local Synapse, checked on
+2026-10-29. These are the facts the implementation relies on. Re-verify the
+items marked *version-sensitive* when the client upgrades to Moodle 5.x.
+
+## 1. Preconditions (SPEC section 3.7)
+
+| # | Question | Finding |
+|---|----------|---------|
+| 1 | Is the homeserver Synapse with the admin API? | Assumed for the client (Q10 still open). The local dev server is `matrixdotorg/synapse:latest`; `POST /_synapse/admin/v1/users/{userId}/login` works with the admin token the provider already stores. The block needs this endpoint: there is no standard Matrix way to act on behalf of a user without their password or an application service. Dendrite and Conduit do not offer it. |
+| 2 | Are course rooms end-to-end encrypted? | No. `communication_feature::create_chat_room()` calls `createRoom` with `preset: private_chat`, `visibility: private` and an empty `initial_state`, so no `m.room.encryption` event is set. Synapse's default `encryption_enabled_by_default_for_room_type` is `off`. If the client's Synapse sets it to `invite` or `all`, the rooms become encrypted and this block cannot read them. **Ask the operator to confirm the setting (Q10).** |
+| 3 | Force join or invite? | **Invite.** `communication_feature::add_registered_matrix_user_to_room()` calls the Synapse admin endpoint `join` feature `invite_member_to_room_v1`, which invites. Users stay in membership state `invite` until a client joins. The block therefore accepts the invitation on first use: `GET /joined_rooms`, and if the course room is missing, `POST /join/{roomId}` with the user's token. The result is cached in the session for ten minutes. |
+| 4 | Where is the Matrix id stored? | Custom user profile field, shortname from `communication_matrix | matrixuserid_field` (default `matrixuserid`, category "Communication"), created by `matrix_user_manager::create_matrix_user_profile_fields()`. Read through `matrix_user_manager::get_matrixid_from_moodle()`. The field is hidden and locked. The block batches reverse lookups (Matrix id to user) with one query on `user_info_data`. |
+| 5 | Is the subsystem experimental in 4.5? | Yes: `enablecommunicationsubsystem` lives in *Development > Experimental* (`admin/settings/development.php`). It is off by default and must be enabled. `communication_feature::is_configured()` additionally requires homeserver URL, access token and Element URL to be set. *Version-sensitive:* check `moodledev.io` upgrade notes for 5.x before the client upgrade. |
+
+## 2. Core API used
+
+- `\core_communication\api::load_by_instance(context, 'core_course', 'coursecommunication', $courseid, 'communication_matrix')`
+  then `->get_processor()` (null when the course has no provider),
+  `$processor->is_instance_active()`, `$processor->get_room_provider()`
+  (a `communication_matrix\communication_feature`) and `->get_room_id()`.
+  Only `local/room_resolver.php` touches these classes.
+- `\core_communication\api::is_available()` and
+  `\core_communication\processor::is_provider_available('communication_matrix')`.
+- `communication_matrix\matrix_user_manager::get_matrixid_from_moodle()`.
+- Settings reused from the provider: `matrixhomeserverurl`, `matrixaccesstoken`.
+  Nothing is duplicated in the block.
+- Group rooms (`groupcommunication` instance type) exist since 4.4 but are
+  not used by the block (Q6 default: course room only).
+
+Core creates a user on the homeserver through the admin API with the Moodle
+username as localpart and the full name as display name
+(`communication_feature::create_members()`). This happens in an adhoc task
+after enrolment, so a freshly enrolled user may have no Matrix id for a few
+minutes; the block shows "The chat is being set up" in that case.
+
+## 3. Deviations from SPEC section 3
+
+### 3.1 Updates use `/messages?dir=f`, not `/sync`
+
+The spec suggests `/sync` with a per-user `since` token cached in MUC. The
+implementation uses the pagination token of the newest page instead:
+
+- `get_messages` without a cursor returns `since` = the `start` token of the
+  backwards page, which is the position of the newest event.
+- `get_updates(since)` calls `GET /rooms/{roomId}/messages?dir=f&from={since}`
+  with a filter on `m.room.message` and returns the new `end` token.
+
+Reasons: it is stateless on the server (no cached sync tokens, nothing to
+purge), it is cheaper on Synapse than an initial sync per user, and the
+events arrive in the same shape as the history so there is one formatter.
+The cursor is opaque to the browser and validated against a strict pattern;
+it is not a room id or an access token. The external function interface does
+not change if `/sync` with long polling is introduced later.
+
+### 3.2 Membership via join, not via state lookup
+
+See precondition 3. The membership flag is kept in a session cache so the
+`joined_rooms` call happens once per ten minutes per room and user.
+
+### 3.3 Token cache
+
+`usertokens` is an application cache keyed by Moodle user id, value
+`{token (encrypted with \core\encryption), expires, matrixuserid}`. The entry
+expires five minutes before the Synapse `valid_until_ms`. A `401` or
+`M_UNKNOWN_TOKEN` answer drops the entry and retries the call once. The admin
+setting *User token lifetime* (default 24 h) controls `valid_until_ms`.
+
+## 4. Synapse behaviour worth knowing
+
+- `/messages` includes `end` even on the first page of a short room. The start
+  of the room is detected by an empty page. With a `types` filter Synapse
+  applies the filter in SQL, so an empty page really means "no more messages".
+- Events sent with the user's token carry `unsigned.transaction_id`; the JS
+  uses it to match optimistic messages with polled ones.
+- Bundled edits arrive as `unsigned.m.relations.m.replace` with the full
+  replacement event (spec v1.7); the formatter applies `m.new_content`.
+- The rate limits of a default Synapse (`rc_message`, `rc_joins`) are low. The
+  local dev config raises them; production operators should expect roughly
+  one `/messages` request per open course page every poll interval.
+
+## 5. Local development setup
+
+Run a Synapse next to Moodle (e.g. `matrixdotorg/synapse` in the same Docker
+network), register an admin user with `register_new_matrix_user --admin`, log
+in once to obtain the admin access token and configure the Matrix provider:
+`enablecommunicationsubsystem=1`, `communication_matrix | matrixhomeserverurl`
+(the URL Moodle can reach, e.g. `http://synapse:8008`), `matrixhomeservername`
+(the Synapse `server_name`), `matrixaccesstoken`, `matrixelementurl`.
+
+Create a course with the Matrix provider selected, enrol users and run
+`php admin/cli/adhoc_task.php --execute` to create the room and the Matrix
+accounts. Raise Synapse's `rc_*` rate limits for development.
+
+The AMD modules are built with Moodle's grunt
+(`node_modules/.bin/grunt amd --root=blocks/matrixchat` from the Moodle root);
+grunt does not follow symlinked plugin directories.
+
+## 6. Open points for the client
+
+See `README.md` section "Open questions" and SPEC section 13. The ones that
+can change the architecture: homeserver type and E2EE (Q10).

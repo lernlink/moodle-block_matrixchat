@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+.vscode/
+*.code-workspace
+node_modules/
+/vendor/
+/moodle/
+/ci/
+/.phpunit.result.cache
+
+# Private project material, not part of the public plugin.
+/SPEC.md
+/docs/local-dev.md

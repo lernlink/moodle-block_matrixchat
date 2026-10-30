@@ -1,0 +1,106 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * English language strings for block_matrixchat.
+ *
+ * @package    block_matrixchat
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['pluginname'] = 'Course chat (Matrix)';
+$string['privacy:metadata:cache:usertokens'] = 'Short-lived, encrypted Matrix access tokens of users, so that the block can act on their behalf.';
+$string['privacy:metadata:cache:roommembers'] = 'Display names and avatars of the members of a course room, used to label messages.';
+$string['privacy:metadata:matrix'] = 'The block reads and writes chat messages in the Matrix room of the course, acting as the user through the homeserver configured for the Matrix communication provider. The messages themselves are stored on the Matrix homeserver, not in Moodle.';
+$string['privacy:metadata:matrix:matrixuserid'] = 'The Matrix user id of the user, as created by the Matrix communication provider.';
+$string['privacy:metadata:matrix:message'] = 'The text of the messages the user sends to the course room.';
+$string['privacy:metadata:matrix:timestamp'] = 'The time at which each message was sent.';
+
+// Capabilities.
+$string['matrixchat:addinstance'] = 'Add a new course chat block';
+$string['matrixchat:post'] = 'Post messages to the course chat';
+$string['matrixchat:view'] = 'View the course chat';
+
+// Admin settings.
+$string['settings:communicationheading'] = 'Matrix connection';
+$string['settings:communicationheading_desc'] = 'The block reuses the homeserver URL and the admin access token of the <a href="{$a}">Matrix communication provider</a>. The communication subsystem must be enabled and the course must use the Matrix provider.';
+$string['settings:maxmessagelength'] = 'Maximum message length';
+$string['settings:maxmessagelength_desc'] = 'Maximum number of characters of a single message sent from the block.';
+$string['settings:pagesize'] = 'Messages per page';
+$string['settings:pagesize_desc'] = 'Number of messages loaded at once when opening the chat or scrolling up.';
+$string['settings:pollinterval'] = 'Poll interval';
+$string['settings:pollinterval_desc'] = 'Seconds between two checks for new messages while the chat is visible. Failed checks back off exponentially up to five minutes.';
+$string['settings:tokenlifetime'] = 'User token lifetime';
+$string['settings:tokenlifetime_desc'] = 'Hours a per-user Matrix access token obtained through the Synapse admin API stays valid. Tokens are cached encrypted on the server and never sent to the browser.';
+
+// Instance configuration.
+$string['config:height'] = 'Height of the message area';
+$string['config:height_desc'] = 'CSS length such as 520px or 70vh. Leave empty to use 520px in side regions and 70vh in content regions.';
+$string['config:height_help'] = 'CSS length such as 520px or 70vh. Leave empty to use 520px in side regions and 70vh in content regions.';
+$string['config:title'] = 'Block title';
+$string['defaulttitle'] = 'My chat';
+
+// Block states.
+$string['state:loading'] = 'Loading messages …';
+$string['state:noaccess'] = 'You don\'t have access to this course chat.';
+$string['state:nomessages'] = 'No messages yet. Be the first to write something.';
+$string['state:notconfigured'] = 'This course has no Matrix chat room yet. Enable the communication subsystem, choose the Matrix provider in the course settings and wait for the room to be created. The block is hidden from participants until then.';
+$string['state:notenrolled'] = 'The course chat is only available to enrolled participants.';
+$string['state:settingup'] = 'The chat is being set up. Please try again later.';
+$string['state:unreachable'] = 'The chat server cannot be reached at the moment.';
+
+// Chat UI.
+$string['attachfile'] = 'Attach a file';
+$string['attachimage'] = 'Attach an image';
+$string['insertemoji'] = 'Insert an emoji';
+$string['chat'] = 'Chat';
+$string['composerplaceholder'] = 'Write a message …';
+$string['edited'] = '(edited)';
+$string['expandcomposer'] = 'Expand message field';
+$string['collapsecomposer'] = 'Collapse message field';
+$string['failedtosend'] = 'Could not be sent.';
+$string['filemessage'] = '[File: {$a}]';
+$string['imagemessage'] = '[Image]';
+$string['loadolder'] = 'Load older messages';
+$string['membercount'] = '{$a} members';
+$string['membercountone'] = '1 member';
+$string['messagedeleted'] = 'Message deleted';
+$string['messagelist'] = 'Chat messages';
+$string['messagestate:sending'] = 'Sending …';
+$string['moreactions'] = 'More actions';
+$string['newmessages'] = 'New messages';
+$string['retry'] = 'Retry';
+$string['send'] = 'Send';
+$string['sentat'] = 'Sent at {$a}';
+$string['tryagain'] = 'Try again';
+$string['unsupportedmessage'] = '[Unsupported message type]';
+$string['you'] = 'You';
+
+// Errors (also used as error codes by the JavaScript).
+$string['error:emptymessage'] = 'The message is empty.';
+$string['error:homeserverunreachable'] = 'The Matrix homeserver cannot be reached.';
+$string['error:invalidcursor'] = 'Invalid pagination cursor.';
+$string['error:matrixerror'] = 'The Matrix homeserver returned an error: {$a}';
+$string['error:messagetoolong'] = 'The message is longer than {$a} characters.';
+$string['error:noaccess'] = 'You don\'t have access to this course chat.';
+$string['error:nomatrixuser'] = 'The chat is being set up. Please try again later.';
+$string['error:notconfigured'] = 'This course has no Matrix chat room.';
+$string['error:notenrolled'] = 'The course chat is only available to enrolled participants.';
+$string['error:notmember'] = 'You are not a member of the course chat room.';
+$string['error:tokenfailed'] = 'Could not obtain a Matrix session for the current user.';

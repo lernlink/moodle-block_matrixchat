@@ -1,0 +1,245 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_matrixchat\local;
+
+/**
+ * Converts raw Matrix room events into the message structures sent to the browser.
+ *
+ * All text is sanitised here: plain bodies are HTML-escaped and auto-linked,
+ * formatted bodies go through clean_text(). The browser renders the "html"
+ * field unescaped and everything else escaped.
+ *
+ * @package    block_matrixchat
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class event_formatter {
+    /** @var string Message kind: plain or formatted text. */
+    public const KIND_TEXT = 'text';
+    /** @var string Message kind: notice (muted text). */
+    public const KIND_NOTICE = 'notice';
+    /** @var string Message kind: image placeholder. */
+    public const KIND_IMAGE = 'image';
+    /** @var string Message kind: file placeholder. */
+    public const KIND_FILE = 'file';
+    /** @var string Message kind: redacted event. */
+    public const KIND_REDACTED = 'redacted';
+    /** @var string Message kind: anything else. */
+    public const KIND_UNSUPPORTED = 'unsupported';
+
+    /** @var string Matrix message format for HTML bodies. */
+    public const FORMAT_HTML = 'org.matrix.custom.html';
+
+    /**
+     * Constructor.
+     *
+     * @param \context_course $context Course context.
+     * @param user_mapper $mapper Resolves senders to Moodle users.
+     * @param string|null $ownmatrixid Matrix id of the current user, to flag own messages.
+     * @param array $members Joined room members keyed by Matrix id, fallback for display names.
+     */
+    public function __construct(
+        /** @var \context_course Course context. */
+        protected \context_course $context,
+        /** @var user_mapper Sender resolver. */
+        protected user_mapper $mapper,
+        /** @var string|null Matrix id of the current user. */
+        protected ?string $ownmatrixid = null,
+        /** @var array Joined room members keyed by Matrix id. */
+        protected array $members = [],
+    ) {
+    }
+
+    /**
+     * Format a list of raw events.
+     *
+     * Events that are not renderable (state events, reactions, unknown types) are dropped.
+     *
+     * @param array $events Raw events as returned by the homeserver.
+     * @param bool $chronological Whether to return oldest first (true) or keep the input order.
+     * @return array[] Message structures, see {@see format_event()}.
+     */
+    public function format_events(array $events, bool $chronological = true): array {
+        $senders = [];
+        foreach ($events as $event) {
+            if (isset($event['sender']) && is_string($event['sender'])) {
+                $senders[] = $event['sender'];
+            }
+        }
+        $users = $this->mapper->resolve($senders);
+
+        $messages = [];
+        foreach ($events as $event) {
+            $message = $this->format_event($event, $users);
+            if ($message !== null) {
+                $messages[] = $message;
+            }
+        }
+
+        if ($chronological) {
+            usort($messages, static fn(array $a, array $b): int => $a['timestamp'] <=> $b['timestamp']);
+        }
+        return $messages;
+    }
+
+    /**
+     * Format a single raw event.
+     *
+     * @param array $event Raw event.
+     * @param array $users Resolved senders keyed by Matrix id, see {@see user_mapper::resolve()}.
+     * @return array|null Null when the event should not be shown.
+     */
+    public function format_event(array $event, array $users = []): ?array {
+        if (($event['type'] ?? '') !== 'm.room.message') {
+            return null;
+        }
+        $eventid = $event['event_id'] ?? '';
+        $sender = $event['sender'] ?? '';
+        if (!is_string($eventid) || $eventid === '' || !is_string($sender) || $sender === '') {
+            return null;
+        }
+
+        $content = is_array($event['content'] ?? null) ? $event['content'] : [];
+        $unsigned = is_array($event['unsigned'] ?? null) ? $event['unsigned'] : [];
+        $timestamp = (int) floor(((int) ($event['origin_server_ts'] ?? 0)) / 1000);
+
+        // An edit event replaces the content of an earlier event.
+        $replaces = null;
+        $relates = $content['m.relates_to'] ?? null;
+        if (is_array($relates) && ($relates['rel_type'] ?? '') === 'm.replace' && is_string($relates['event_id'] ?? null)) {
+            $replaces = $relates['event_id'];
+            $content = is_array($content['m.new_content'] ?? null) ? $content['m.new_content'] : $content;
+        }
+
+        // Apply the latest bundled edit to an original event.
+        $edited = false;
+        $bundled = $unsigned['m.relations']['m.replace'] ?? null;
+        if (is_array($bundled) && is_array($bundled['content']['m.new_content'] ?? null)) {
+            $content = $bundled['content']['m.new_content'];
+            $edited = true;
+        }
+
+        $redacted = isset($unsigned['redacted_because']) || empty($content);
+        [$kind, $html] = $redacted ? [self::KIND_REDACTED, ''] : $this->format_content($content);
+
+        $user = $users[$sender] ?? null;
+        $member = $this->members[$sender] ?? null;
+        $isown = $this->ownmatrixid !== null && $sender === $this->ownmatrixid;
+
+        return [
+            'id' => $eventid,
+            'kind' => $kind,
+            'html' => $html,
+            'timestamp' => $timestamp,
+            'datetime' => date(DATE_ATOM, $timestamp),
+            'timelabel' => userdate($timestamp, get_string('strftimetime', 'langconfig')),
+            'daykey' => userdate($timestamp, '%Y-%m-%d'),
+            'daylabel' => userdate($timestamp, get_string('strftimedate', 'langconfig')),
+            'sender' => [
+                'matrixid' => $sender,
+                'userid' => $user['userid'] ?? 0,
+                'name' => $user['fullname'] ?? $this->fallback_name($sender, $member),
+                'avatarurl' => $user['avatarurl'] ?? '',
+            ],
+            'isown' => $isown,
+            'edited' => $edited,
+            'replaces' => $replaces,
+            'txnid' => isset($unsigned['transaction_id']) && is_string($unsigned['transaction_id'])
+                ? $unsigned['transaction_id'] : null,
+        ];
+    }
+
+    /**
+     * Turn event content into a kind and sanitised HTML.
+     *
+     * @param array $content Event content.
+     * @return array{0: string, 1: string} Kind and HTML.
+     */
+    protected function format_content(array $content): array {
+        $msgtype = is_string($content['msgtype'] ?? null) ? $content['msgtype'] : '';
+        $body = is_string($content['body'] ?? null) ? $content['body'] : '';
+
+        switch ($msgtype) {
+            case 'm.text':
+            case 'm.emote':
+            case 'm.notice':
+                $kind = $msgtype === 'm.notice' ? self::KIND_NOTICE : self::KIND_TEXT;
+                if (($content['format'] ?? '') === self::FORMAT_HTML && is_string($content['formatted_body'] ?? null)) {
+                    return [$kind, $this->format_html($content['formatted_body'])];
+                }
+                return [$kind, $this->format_plain($body)];
+            case 'm.image':
+                return [self::KIND_IMAGE, s(get_string('imagemessage', 'block_matrixchat'))];
+            case 'm.file':
+            case 'm.audio':
+            case 'm.video':
+                return [self::KIND_FILE, s(get_string('filemessage', 'block_matrixchat', $body))];
+            default:
+                return [self::KIND_UNSUPPORTED, s(get_string('unsupportedmessage', 'block_matrixchat'))];
+        }
+    }
+
+    /**
+     * Sanitise a formatted (HTML) body.
+     *
+     * Reply fallbacks (mx-reply) are stripped because replies are out of scope.
+     *
+     * @param string $html Untrusted HTML from the homeserver.
+     * @return string
+     */
+    public function format_html(string $html): string {
+        $html = preg_replace('~<mx-reply>.*?</mx-reply>~is', '', $html) ?? $html;
+        return trim(clean_text($html, FORMAT_HTML));
+    }
+
+    /**
+     * Escape a plain text body, preserving line breaks and linking URLs.
+     *
+     * @param string $body Untrusted plain text.
+     * @return string
+     */
+    public function format_plain(string $body): string {
+        $escaped = s(str_replace(["\r\n", "\r"], "\n", $body));
+        $linked = preg_replace_callback(
+            '~(?<![\w"\'=])(https?://[^\s<>"\']+?)(?=[.,;:!?)\]]*(?:\s|$))~u',
+            static function (array $matches): string {
+                $url = $matches[1];
+                return '<a href="' . $url . '" target="_blank" rel="noopener noreferrer">' . $url . '</a>';
+            },
+            $escaped,
+        ) ?? $escaped;
+        return nl2br($linked, false);
+    }
+
+    /**
+     * Display name for a sender without a Moodle account.
+     *
+     * @param string $matrixuserid The Matrix user id.
+     * @param array|null $member Joined member info from the homeserver, if any.
+     * @return string
+     */
+    protected function fallback_name(string $matrixuserid, ?array $member): string {
+        if (!empty($member['display_name'])) {
+            return $member['display_name'];
+        }
+        // Use the localpart of "@localpart:server".
+        if (preg_match('/^@([^:]+):/', $matrixuserid, $matches)) {
+            return $matches[1];
+        }
+        return $matrixuserid;
+    }
+}

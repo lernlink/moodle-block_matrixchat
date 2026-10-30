@@ -1,0 +1,202 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_matrixchat\external;
+
+defined('MOODLE_INTERNAL') || die();
+
+require_once(__DIR__ . '/../matrix_test_helper_trait.php');
+
+use block_matrixchat\local\chat_exception;
+use block_matrixchat\matrix_test_helper_trait;
+use core_external\external_api;
+
+/**
+ * Tests for the external functions.
+ *
+ * @package    block_matrixchat
+ * @category   test
+ * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_matrixchat\external\chat_function
+ * @covers     \block_matrixchat\external\get_messages
+ * @covers     \block_matrixchat\external\get_updates
+ * @covers     \block_matrixchat\external\send_message
+ */
+final class external_functions_test extends \advanced_testcase {
+    use matrix_test_helper_trait;
+
+    /** @var string Room id of course A. */
+    protected const ROOM_A = '!roomA:example.org';
+    /** @var string Room id of course B. */
+    protected const ROOM_B = '!roomB:example.org';
+
+    /**
+     * Reset the mocked client.
+     */
+    protected function tearDown(): void {
+        $this->reset_matrix_mock();
+        parent::tearDown();
+    }
+
+    /**
+     * Create a course with a room and an enrolled student with a Matrix id.
+     *
+     * @param string $roomid Room id.
+     * @return array{0: \stdClass, 1: \stdClass} Course and student.
+     */
+    protected function create_course_and_student(string $roomid): array {
+        $course = $this->create_course_with_room($roomid);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        return [$course, $student];
+    }
+
+    /**
+     * The full round trip: history, send, updates, with validated return structures.
+     */
+    public function test_round_trip(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        [$course, $student] = $this->create_course_and_student(self::ROOM_A);
+        $this->setUser($student);
+
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, [
+                'chunk' => [$this->text_event('$old', '@other:example.org', 'Hello', 1700000000)],
+                'start' => 'newest',
+                'end' => 'older',
+            ]),
+            $this->json(200, ['joined' => ['@student:example.org' => [], '@other:example.org' => []]]),
+            $this->json(200, ['event_id' => '$sent']),
+            $this->json(200, [
+                'chunk' => [$this->text_event('$sent', '@student:example.org', 'Hi there', 1700000100)],
+                'start' => 'newest',
+                'end' => 'newer',
+            ]),
+        ]));
+
+        $result = external_api::clean_returnvalue(
+            get_messages::execute_returns(),
+            get_messages::execute($course->id, '', 0),
+        );
+        $this->assertSame('older', $result['before']);
+        $this->assertSame('newest', $result['since']);
+        $this->assertSame(['name' => 'Course room', 'membercount' => 2], $result['room']);
+        $this->assertTrue($result['canpost']);
+        $this->assertCount(1, $result['messages']);
+        $this->assertSame('$old', $result['messages'][0]['id']);
+        $this->assertFalse($result['messages'][0]['isown']);
+
+        $result = external_api::clean_returnvalue(
+            send_message::execute_returns(),
+            send_message::execute($course->id, "Hi there\r\n", 'txn123'),
+        );
+        $this->assertSame('$sent', $result['eventid']);
+
+        $result = external_api::clean_returnvalue(
+            get_updates::execute_returns(),
+            get_updates::execute($course->id, 'newest'),
+        );
+        $this->assertSame('newer', $result['since']);
+        $this->assertCount(1, $result['messages']);
+        $this->assertTrue($result['messages'][0]['isown']);
+        $this->assertSame('Hi there', $result['messages'][0]['html']);
+    }
+
+    /**
+     * A user who is enrolled in course A but not in course B cannot read room B through course B's id,
+     * and a user enrolled in both only reaches the room of the course named in the call.
+     */
+    public function test_room_isolation(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        [$coursea, $student] = $this->create_course_and_student(self::ROOM_A);
+        $courseb = $this->create_course_with_room(self::ROOM_B);
+        $this->setUser($student);
+        $this->mock_matrix([]);
+
+        try {
+            get_messages::execute($courseb->id);
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTENROLLED, $e->errorcode);
+        }
+        $this->assertCount(0, $this->history);
+
+        $this->getDataGenerator()->enrol_user($student->id, $courseb->id, 'student');
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_B), [
+            $this->json(200, ['chunk' => [], 'start' => 's']),
+            $this->json(200, ['joined' => []]),
+        ]));
+        get_messages::execute($courseb->id);
+        $this->assertStringContainsString(rawurlencode(self::ROOM_B), $this->requested_uris()[2]);
+        foreach ($this->requested_uris() as $uri) {
+            $this->assertStringNotContainsString(rawurlencode(self::ROOM_A), $uri);
+        }
+    }
+
+    /**
+     * Users without the post capability cannot send, and parameters are validated.
+     */
+    public function test_send_message_access(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        [$course, $student] = $this->create_course_and_student(self::ROOM_A);
+        $this->setUser($student);
+        $this->mock_matrix([]);
+
+        $roleid = $this->getDataGenerator()->create_role();
+        $contextid = \context_course::instance($course->id)->id;
+        assign_capability('block/matrixchat:post', CAP_PROHIBIT, $roleid, $contextid);
+        role_assign($roleid, $student->id, $contextid);
+
+        try {
+            send_message::execute($course->id, 'Hello', 'txn');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOACCESS, $e->errorcode);
+        }
+
+        $this->expectException(\invalid_parameter_exception::class);
+        send_message::execute($course->id, 'Hello', 'not valid!');
+    }
+
+    /**
+     * Guests and users of a course without a room get the matching errors.
+     */
+    public function test_errors_before_matrix(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $this->mock_matrix([]);
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->setUser($student);
+
+        try {
+            get_updates::execute($course->id, 'cursor');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTCONFIGURED, $e->errorcode);
+        }
+
+        $this->setUser(null);
+        $this->expectException(\require_login_exception::class);
+        get_updates::execute($course->id, 'cursor');
+    }
+}
