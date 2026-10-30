@@ -88,8 +88,8 @@
     overflow-wrap: anywhere;
 }
 
+/* Only the date separators draw lines; a new sender just gets a little more space. */
 .block_matrixchat-message + .block_matrixchat-message:not(.block_matrixchat-message-grouped) {
-    border-top: 1px solid var(--block_matrixchat-border);
     margin-top: 0.25rem;
 }
 
