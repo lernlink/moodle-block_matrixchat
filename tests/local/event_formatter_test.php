@@ -129,6 +129,22 @@ final class event_formatter_test extends \advanced_testcase {
     }
 
     /**
+     * Date separators say "Today" and "Yesterday" for recent days and show the date otherwise.
+     */
+    public function test_day_label(): void {
+        $this->resetAfterTest();
+        [$formatter] = $this->make_formatter();
+        $now = time();
+
+        $this->assertSame('Today', $formatter->day_label($now));
+        $this->assertSame('Yesterday', $formatter->day_label($now - DAYSECS));
+        $this->assertSame(
+            userdate($now - 3 * DAYSECS, get_string('strftimedate', 'langconfig')),
+            $formatter->day_label($now - 3 * DAYSECS),
+        );
+    }
+
+    /**
      * Reactions, deletions and replies of a page.
      */
     public function test_format_page(): void {

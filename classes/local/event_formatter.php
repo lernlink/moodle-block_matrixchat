@@ -272,7 +272,7 @@ class event_formatter {
             'datetime' => date(DATE_ATOM, $timestamp),
             'timelabel' => userdate($timestamp, get_string('strftimetime', 'langconfig')),
             'daykey' => userdate($timestamp, '%Y-%m-%d'),
-            'daylabel' => userdate($timestamp, get_string('strftimedate', 'langconfig')),
+            'daylabel' => $this->day_label($timestamp),
             'sender' => [
                 'matrixid' => $sender,
                 'userid' => $user['userid'] ?? 0,
@@ -291,6 +291,26 @@ class event_formatter {
             $message['media'] = $media;
         }
         return $message;
+    }
+
+    /**
+     * Label of the date separator: "Today", "Yesterday" or the localised date.
+     *
+     * Days are compared in the user's timezone, like the day keys.
+     *
+     * @param int $timestamp
+     * @return string
+     */
+    public function day_label(int $timestamp): string {
+        $day = userdate($timestamp, '%Y-%m-%d');
+        $now = time();
+        if ($day === userdate($now, '%Y-%m-%d')) {
+            return get_string('today', 'block_matrixchat');
+        }
+        if ($day === userdate($now - DAYSECS, '%Y-%m-%d')) {
+            return get_string('yesterday', 'block_matrixchat');
+        }
+        return userdate($timestamp, get_string('strftimedate', 'langconfig'));
     }
 
     /**

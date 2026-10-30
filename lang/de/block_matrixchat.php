@@ -87,8 +87,10 @@ $string['newmessages'] = 'Neue Nachrichten';
 $string['retry'] = 'Erneut senden';
 $string['send'] = 'Senden';
 $string['sentat'] = 'Gesendet um {$a}';
+$string['today'] = 'Heute';
 $string['tryagain'] = 'Erneut versuchen';
 $string['unsupportedmessage'] = '[Nicht unterstützter Nachrichtentyp]';
+$string['yesterday'] = 'Gestern';
 $string['you'] = 'Sie';
 
 // Errors.

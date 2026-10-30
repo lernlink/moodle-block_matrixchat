@@ -14,8 +14,10 @@
 - Lightbox for images instead of opening a new tab.
 - Composer layout: send button aligned with the input, "more" menu placeholder
   next to it and in the header (empty until the client defines its content).
-- Message rows are highlighted on hover and keyboard focus while their
-  actions are shown; the log no longer traps page scrolling at its edges.
+- The message text is highlighted on hover and keyboard focus while the
+  rounded action bar is shown; only date separators draw lines; the log no
+  longer traps page scrolling at its edges.
+- Date separators say "Today" and "Yesterday".
 
 ## 0.2.0 (2026-10-30)
 

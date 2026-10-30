@@ -87,8 +87,10 @@ $string['newmessages'] = 'New messages';
 $string['retry'] = 'Retry';
 $string['send'] = 'Send';
 $string['sentat'] = 'Sent at {$a}';
+$string['today'] = 'Today';
 $string['tryagain'] = 'Try again';
 $string['unsupportedmessage'] = '[Unsupported message type]';
+$string['yesterday'] = 'Yesterday';
 $string['you'] = 'You';
 
 // Errors (also used as error codes by the JavaScript).
