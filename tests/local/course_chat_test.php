@@ -378,12 +378,12 @@ final class course_chat_test extends \advanced_testcase {
             json_decode((string) $request->getBody(), true),
         );
 
-        $this->assertSame('$redaction', $chat->redact_own('$own', 'txn3'));
+        $this->assertSame('$redaction', $chat->redact('$own', 'txn3'));
         $this->assertStringContainsString('/event/%24own', $this->history[4]['request']->getUri()->getPath());
         $this->assertStringContainsString('/redact/%24own/txn3', $this->history[5]['request']->getUri()->getPath());
 
         try {
-            $chat->redact_own('$foreign', 'txn4');
+            $chat->redact('$foreign', 'txn4');
             $this->fail('Expected exception');
         } catch (chat_exception $e) {
             $this->assertSame(chat_exception::NOTOWNEVENT, $e->errorcode);
@@ -405,6 +405,62 @@ final class course_chat_test extends \advanced_testcase {
             $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
         }
         $this->assertCount(7, $this->history);
+    }
+
+    /**
+     * Moderators delete messages of others with their own token; reactions of others and missing Matrix rights are refused.
+     */
+    public function test_moderation(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $teacher = $this->getDataGenerator()->create_user();
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($teacher->id, $course->id, 'editingteacher');
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($teacher, '@teacher:example.org');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($teacher);
+
+        $studentmessage = ['event_id' => '$msg', 'sender' => '@student:example.org', 'type' => 'm.room.message'];
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, $studentmessage),
+            $this->json(200, ['event_id' => '$redaction']),
+            $this->json(200, ['event_id' => '$reaction', 'sender' => '@student:example.org', 'type' => 'm.reaction']),
+            $this->json(200, $studentmessage),
+            $this->json(403, ['errcode' => 'M_FORBIDDEN', 'error' => 'You don\'t have permission to redact events']),
+        ]));
+        $chat = course_chat::for_course($course->id, $teacher);
+        $this->assertTrue($chat->can_delete_any());
+
+        $sink = $this->redirectEvents();
+        $this->assertSame('$redaction', $chat->redact('$msg', 'txn1'));
+        $this->assertStringContainsString('/redact/%24msg/txn1', $this->history[3]['request']->getUri()->getPath());
+        $this->assertSame('Bearer user-token', $this->history[3]['request']->getHeaderLine('Authorization'));
+        $events = $sink->get_events();
+        $sink->close();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(\block_matrixchat\event\message_deleted::class, $events[0]);
+        $this->assertSame((int) $student->id, (int) $events[0]->relateduserid);
+        $this->assertTrue($events[0]->other['moderated']);
+        $this->assertSame('$msg', $events[0]->other['eventid']);
+
+        try {
+            $chat->redact('$reaction', 'txn2');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTOWNEVENT, $e->errorcode);
+        }
+
+        try {
+            $chat->redact('$msg', 'txn3');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::MODERATIONFORBIDDEN, $e->errorcode);
+        }
+        $this->assertCount(7, $this->history);
+
+        $this->assertFalse(course_chat::for_course($course->id, $student)->can_delete_any());
     }
 
     /**

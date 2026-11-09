@@ -66,12 +66,14 @@ export default class MessageList {
      * @param {Object} [options]
      * @param {boolean} [options.canPost=false] Whether react/reply actions are rendered.
      * @param {boolean} [options.canDelete=false] Whether own messages get a delete action.
+     * @param {boolean} [options.canModerate=false] Whether messages of others get a delete action.
      */
-    constructor(log, {canPost = false, canDelete = false} = {}) {
+    constructor(log, {canPost = false, canDelete = false, canModerate = false} = {}) {
         this.log = log;
         this.container = log.querySelector(SELECTORS.MESSAGES);
         this.canPost = canPost;
         this.canDelete = canDelete;
+        this.canModerate = canModerate;
         this.knownIds = new Set();
         /** @type {Map<string, Object>} Reactions by reaction event id. */
         this.reactions = new Map();
@@ -677,7 +679,7 @@ export default class MessageList {
                 uploading: message.state === 'uploading',
                 failed: message.state === 'failed',
                 showactions: this.canPost && !redacted && !local,
-                candelete: this.canDelete && message.isown,
+                candelete: message.isown ? this.canDelete : this.canModerate,
             });
             parts.push(rendered.html);
             previous = {sender: message.sender.matrixid, timestamp: message.timestamp, daykey: message.daykey};

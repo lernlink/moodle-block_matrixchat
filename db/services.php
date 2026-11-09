@@ -62,11 +62,11 @@ $functions = [
     ],
     'block_matrixchat_redact_event' => [
         'classname' => \block_matrixchat\external\redact_event::class,
-        'description' => 'Delete an own message, attachment or reaction.',
+        'description' => 'Delete an own message, attachment or reaction, or (moderators) a message of another participant.',
         'type' => 'write',
         'ajax' => true,
         'loginrequired' => true,
-        'capabilities' => 'block/matrixchat:deleteown',
+        'capabilities' => 'block/matrixchat:deleteown, block/matrixchat:deleteany',
     ],
     'block_matrixchat_send_message' => [
         'classname' => \block_matrixchat\external\send_message::class,

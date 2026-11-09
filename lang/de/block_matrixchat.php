@@ -129,6 +129,7 @@ $string['privacy:metadata:matrix:file'] = 'Bilder und Dateien, die die Nutzer/in
 
 // Phase 3: reactions, replies, deletion, notifications, lightbox.
 $string['matrixchat:deleteown'] = 'Eigene Nachrichten im Kurschat löschen';
+$string['matrixchat:deleteany'] = 'Nachrichten anderer Teilnehmender im Kurschat löschen (Moderation)';
 $string['messageprovider:newmessage'] = 'Neue Nachrichten in einem Kurschat';
 $string['settings:notificationheading'] = 'Benachrichtigungen';
 $string['settings:notificationheading_desc'] = 'Ein geplanter Vorgang prüft jeden Kursraum mit Chatblock auf neue Nachrichten und sendet pro Kurs und Durchlauf eine Moodle-Benachrichtigung an die Teilnehmer/innen (außer den Verfasser/innen). Die Kanäle steuern die Nutzer/innen in ihren Benachrichtigungseinstellungen.';
@@ -144,6 +145,7 @@ $string['addreaction'] = 'Reaktion hinzufügen';
 $string['cancelreply'] = 'Antwort abbrechen';
 $string['deletemessage'] = 'Nachricht löschen';
 $string['deletemessageconfirm'] = 'Diese Nachricht für alle löschen? Das kann nicht rückgängig gemacht werden.';
+$string['deleteothermessageconfirm'] = 'Diese Nachricht von {$a} für alle löschen? Das kann nicht rückgängig gemacht werden.';
 $string['reactedby'] = '{$a->key} von {$a->names}';
 $string['reactremove'] = 'Eigene Reaktion {$a} entfernen';
 $string['reactadd'] = 'Mit {$a} reagieren';
@@ -154,4 +156,8 @@ $string['quoteunavailable'] = 'Nachricht nicht geladen';
 $string['jumptomessage'] = 'Zur beantworteten Nachricht springen';
 $string['closeimage'] = 'Schließen';
 $string['error:notownevent'] = 'Sie können nur eigene Nachrichten und Reaktionen löschen.';
+$string['error:moderationforbidden'] = 'Der Chatserver erlaubt Ihnen noch nicht, Nachrichten anderer Teilnehmender zu löschen. Moderationsrechte im Chatraum erhalten Rollen mit der Fähigkeit communication/matrix:moderator; die Änderung kann einige Minuten dauern.';
 $string['error:invalidreaction'] = 'Ungültige Reaktion.';
+
+// Client feedback (0.4.0): moderation, notifications, encrypted rooms.
+$string['eventmessagedeleted'] = 'Chatnachricht gelöscht';

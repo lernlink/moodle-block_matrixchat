@@ -129,6 +129,7 @@ $string['privacy:metadata:matrix:file'] = 'Images and files the user uploads to 
 
 // Phase 3: reactions, replies, deletion, notifications, lightbox.
 $string['matrixchat:deleteown'] = 'Delete own messages in the course chat';
+$string['matrixchat:deleteany'] = 'Delete messages of other participants in the course chat (moderation)';
 $string['messageprovider:newmessage'] = 'New messages in a course chat';
 $string['settings:notificationheading'] = 'Notifications';
 $string['settings:notificationheading_desc'] = 'A scheduled task checks every course room with a chat block for new messages and sends one Moodle notification per course and run to the participants (except the authors). Users control the channels in their notification preferences.';
@@ -144,6 +145,7 @@ $string['addreaction'] = 'Add a reaction';
 $string['cancelreply'] = 'Cancel reply';
 $string['deletemessage'] = 'Delete message';
 $string['deletemessageconfirm'] = 'Delete this message for everyone? This cannot be undone.';
+$string['deleteothermessageconfirm'] = 'Delete this message of {$a} for everyone? This cannot be undone.';
 $string['reactedby'] = '{$a->key} by {$a->names}';
 $string['reactremove'] = 'Remove your reaction {$a}';
 $string['reactadd'] = 'React with {$a}';
@@ -154,4 +156,8 @@ $string['quoteunavailable'] = 'Message not loaded';
 $string['jumptomessage'] = 'Jump to the replied-to message';
 $string['closeimage'] = 'Close';
 $string['error:notownevent'] = 'You can only delete your own messages and reactions.';
+$string['error:moderationforbidden'] = 'The chat server does not allow you to delete messages of other participants yet. Moderator rights in the chat room are granted to roles with the capability communication/matrix:moderator; the change may take a few minutes.';
 $string['error:invalidreaction'] = 'Invalid reaction.';
+
+// Client feedback (0.4.0): moderation, notifications, encrypted rooms.
+$string['eventmessagedeleted'] = 'Chat message deleted';

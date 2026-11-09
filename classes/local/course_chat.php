@@ -362,26 +362,79 @@ class course_chat {
     }
 
     /**
-     * Delete (redact) an event the user sent: a message, an attachment or a reaction.
+     * Delete (redact) an event of the course room.
      *
-     * @param string $eventid The event to redact.
+     * Own messages, attachments and reactions need block/matrixchat:deleteown. Messages and attachments of
+     * other participants need block/matrixchat:deleteany (chat moderation) and a Matrix power level that
+     * allows redactions, which core grants to users with communication/matrix:moderator.
+     *
+     * @param string $eventid The event to delete.
      * @param string $txnid Client transaction id.
      * @return string The id of the redaction event.
-     * @throws chat_exception When the event was sent by somebody else.
+     * @throws chat_exception
      */
-    public function redact_own(string $eventid, string $txnid): string {
-        $this->require_access('block/matrixchat:deleteown');
+    public function redact(string $eventid, string $txnid): string {
+        $this->require_access();
         $event = $this->fetch_event($eventid);
-        if (($event['sender'] ?? null) !== $this->get_matrix_userid()) {
+        $own = ($event['sender'] ?? null) === $this->get_matrix_userid();
+        if ($own) {
+            $this->require_access('block/matrixchat:deleteown');
+        } else if (!$this->can_delete_any() || ($event['type'] ?? null) !== 'm.room.message') {
+            // Moderation covers messages and attachments only, not the reactions of others.
             throw new chat_exception(chat_exception::NOTOWNEVENT);
         }
+
         $room = $this->get_room();
-        return $this->call_as_user(fn(string $token): string => $this->get_client()->redact_event(
-            $token,
-            $room->roomid,
-            $eventid,
-            $txnid,
-        ));
+        try {
+            $redactionid = $this->call_as_user(fn(string $token): string => $this->get_client()->redact_event(
+                $token,
+                $room->roomid,
+                $eventid,
+                $txnid,
+            ));
+        } catch (matrix_api_exception $e) {
+            if (!$own && $e->is_forbidden()) {
+                throw new chat_exception(chat_exception::MODERATIONFORBIDDEN, null, $e->getMessage());
+            }
+            throw $e;
+        }
+
+        $this->log_deletion($event, $own);
+        return $redactionid;
+    }
+
+    /**
+     * Trigger the message_deleted event for the Moodle log.
+     *
+     * @param array $event The deleted Matrix event.
+     * @param bool $own Whether the user deleted an own event.
+     */
+    protected function log_deletion(array $event, bool $own): void {
+        $sender = (string) ($event['sender'] ?? '');
+        $author = (new user_mapper($this->context, false))->resolve([$sender])[$sender] ?? null;
+        $params = [
+            'context' => $this->context,
+            'userid' => (int) $this->user->id,
+            'courseid' => (int) $this->course->id,
+            'other' => [
+                'eventid' => (string) ($event['event_id'] ?? ''),
+                'eventtype' => (string) ($event['type'] ?? ''),
+                'moderated' => !$own,
+            ],
+        ];
+        if ($author !== null) {
+            $params['relateduserid'] = $author['userid'];
+        }
+        \block_matrixchat\event\message_deleted::create($params)->trigger();
+    }
+
+    /**
+     * Whether the user may delete messages of other participants (chat moderation).
+     *
+     * @return bool
+     */
+    public function can_delete_any(): bool {
+        return has_capability('block/matrixchat:deleteany', $this->context, $this->user);
     }
 
     /**

@@ -59,6 +59,8 @@ class chat_exception extends \moodle_exception {
     public const NOTOWNEVENT = 'error:notownevent';
     /** @var string The reaction key is invalid. */
     public const INVALIDREACTION = 'error:invalidreaction';
+    /** @var string The homeserver refused a moderation action (missing Matrix power level). */
+    public const MODERATIONFORBIDDEN = 'error:moderationforbidden';
 
     /**
      * Constructor.

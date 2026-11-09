@@ -82,6 +82,7 @@ class get_messages extends chat_function {
             ],
             'canpost' => $coursechat->can_post(),
             'candelete' => $coursechat->can_delete_own(),
+            'canmoderate' => $coursechat->can_delete_any(),
             'readmarker' => $readmarker,
         ];
     }
@@ -108,6 +109,7 @@ class get_messages extends chat_function {
             ]),
             'canpost' => new external_value(PARAM_BOOL, 'Whether the user may send messages'),
             'candelete' => new external_value(PARAM_BOOL, 'Whether the user may delete own messages'),
+            'canmoderate' => new external_value(PARAM_BOOL, 'Whether the user may delete messages of other participants'),
             'readmarker' => new external_value(
                 PARAM_RAW,
                 'Event id the user has read up to, only on the newest page',

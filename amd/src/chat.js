@@ -89,7 +89,11 @@ class Chat {
         this.memberCount = root.querySelector(SELECTORS.MEMBERCOUNT);
         this.roomName = root.querySelector(SELECTORS.ROOMNAME);
 
-        this.list = new MessageList(this.log, {canPost: config.canPost, canDelete: config.canDelete});
+        this.list = new MessageList(this.log, {
+            canPost: config.canPost,
+            canDelete: config.canDelete,
+            canModerate: config.canModerate,
+        });
         this.before = null;
         this.since = null;
         this.hasOlder = false;
@@ -569,9 +573,13 @@ class Chat {
      * @returns {Promise<void>}
      */
     async confirmDelete(eventId) {
+        const element = this.list.find(eventId);
+        const own = !element || element.classList.contains('block_matrixchat-message-own');
+        const sender = element ? element.querySelector('.block_matrixchat-sendername') : null;
         const modal = await ModalDeleteCancel.create({
             title: getString('deletemessage', 'block_matrixchat'),
-            body: getString('deletemessageconfirm', 'block_matrixchat'),
+            body: own ? getString('deletemessageconfirm', 'block_matrixchat')
+                : getString('deleteothermessageconfirm', 'block_matrixchat', sender ? sender.textContent.trim() : ''),
             show: true,
             removeOnClose: true,
         });
@@ -581,7 +589,7 @@ class Chat {
     }
 
     /**
-     * Delete an own message.
+     * Delete a message: an own one, or (moderators) one of another participant.
      *
      * @param {string} eventId
      * @returns {Promise<void>}
@@ -814,7 +822,8 @@ class Chat {
  * @param {number} config.pageSize
  * @param {number} config.maxLength
  * @param {boolean} config.canPost
- * @param {boolean} config.canDelete
+ * @param {boolean} config.canDelete Whether the user may delete own messages.
+ * @param {boolean} config.canModerate Whether the user may delete messages of others.
  * @param {Object} config.self The user as message sender: matrixid, userid, name, avatarurl.
  * @param {boolean} config.uploadEnabled
  * @param {string} config.uploadUrl

@@ -99,6 +99,7 @@ class chat implements renderable, templatable {
             'canPost' => $this->coursechat->can_post(),
             'uploadEnabled' => $this->is_upload_enabled(),
             'canDelete' => $this->coursechat->can_delete_own(),
+            'canModerate' => $this->coursechat->can_delete_any(),
             'self' => $this->coursechat->get_self_sender(),
             'uploadUrl' => (new \moodle_url('/blocks/matrixchat/upload.php'))->out(false),
             // The homeserver limit is checked server-side; the browser only pre-checks the plugin limit.

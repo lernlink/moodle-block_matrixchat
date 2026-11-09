@@ -74,6 +74,19 @@ $capabilities = [
         ],
     ],
 
+    // Delete (redact) messages and attachments of other participants: chat moderation.
+    // Matrix must allow it too; core grants teachers the moderator power level via communication/matrix:moderator.
+    'block/matrixchat:deleteany' => [
+        'riskbitmask' => RISK_DATALOSS,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     // Upload images and files to the course room (requires block/matrixchat:post as well).
     'block/matrixchat:upload' => [
         'riskbitmask' => RISK_SPAM,

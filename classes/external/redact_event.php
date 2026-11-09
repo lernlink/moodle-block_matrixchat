@@ -62,7 +62,7 @@ class redact_event extends chat_function {
         self::validate_txnid($txnid);
 
         $coursechat = self::prepare($courseid);
-        return ['redactionid' => $coursechat->redact_own($eventid, $txnid)];
+        return ['redactionid' => $coursechat->redact($eventid, $txnid)];
     }
 
     /**
