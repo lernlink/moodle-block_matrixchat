@@ -18,7 +18,6 @@
     --block_matrixchat-border: var(--bs-border-color, #dee2e6);
     --block_matrixchat-muted-bg: var(--bs-secondary-bg, var(--light, #f1f1f1));
     --block_matrixchat-accent: var(--bs-primary, var(--primary, #0f6cbf));
-    --block_matrixchat-own-bg: var(--bs-tertiary-bg, var(--light, #f8f9fa));
     /* Translucent overlay: darkens in the light theme, lightens in the Boost dark mode. */
     --block_matrixchat-hover-bg: rgba(var(--bs-emphasis-color-rgb, 0, 0, 0), 0.05);
     display: flex;
@@ -123,12 +122,6 @@
 
 .block_matrixchat-message-grouped .block_matrixchat-meta {
     display: none;
-}
-
-.block_matrixchat-message-own .block_matrixchat-bubble {
-    background: var(--block_matrixchat-own-bg);
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.75rem;
 }
 
 .block_matrixchat-meta {
@@ -336,6 +329,30 @@
     }
 }
 
+/* Optional layout (setting ownmessagesright): own messages mirrored to the right. */
+.block_matrixchat-ownright .block_matrixchat-message-own {
+    flex-direction: row-reverse;
+}
+
+.block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-bubble {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-quote {
+    width: auto;
+}
+
+.block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-reactions {
+    justify-content: flex-end;
+}
+
+.block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-actions {
+    right: auto;
+    left: 0;
+}
+
 /* Composer. */
 .block_matrixchat-composer {
     border-top: 1px solid var(--block_matrixchat-border);
@@ -455,16 +472,12 @@
 
     .block_matrixchat-message {
         padding-left: 1.5rem;
-        padding-right: 1.5rem;
-    }
-
-    .block_matrixchat-message:not(.block_matrixchat-message-own) {
         padding-right: 15%;
     }
 
-    .block_matrixchat-message-own .block_matrixchat-bubble {
-        background: transparent;
-        padding: 0;
+    .block_matrixchat-ownright .block_matrixchat-message-own {
+        padding-left: 15%;
+        padding-right: 1.5rem;
     }
 }
 /* stylelint-enable csstree/validator */

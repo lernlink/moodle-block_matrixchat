@@ -17,9 +17,9 @@
 {{!
     @template block_matrixchat/message
 
-    A single chat message. Own messages are rendered full width without an
-    avatar; messages of others show avatar and name unless grouped with the
-    previous message of the same sender.
+    A single chat message with avatar and name of the sender (own messages
+    too), unless grouped with the previous message of the same sender. The
+    chat root may place own messages on the right (setting ownmessagesright).
 
     Context variables required for this template:
     * id - Event id (or a local id while sending).
@@ -63,20 +63,17 @@
 }}
 <article class="block_matrixchat-message block_matrixchat-kind-{{kind}}{{#isown}} block_matrixchat-message-own{{/isown}}{{#grouped}} block_matrixchat-message-grouped{{/grouped}}{{#state}} block_matrixchat-message-{{state}}{{/state}}"
          data-region="message" data-eventid="{{id}}" data-sender="{{sender.matrixid}}" data-timestamp="{{timestamp}}" data-daykey="{{daykey}}">
-    {{^isown}}
-        <div class="block_matrixchat-avatar flex-shrink-0" aria-hidden="true">
-            {{#sender.avatarurl}}
-                <img src="{{sender.avatarurl}}" alt="" class="rounded-circle" width="40" height="40" loading="lazy">
-            {{/sender.avatarurl}}
-            {{^sender.avatarurl}}
-                <span class="block_matrixchat-avatar-fallback rounded-circle">{{#pix}} i/user, core {{/pix}}</span>
-            {{/sender.avatarurl}}
-        </div>
-    {{/isown}}
+    <div class="block_matrixchat-avatar flex-shrink-0" aria-hidden="true">
+        {{#sender.avatarurl}}
+            <img src="{{sender.avatarurl}}" alt="" class="rounded-circle" width="40" height="40" loading="lazy">
+        {{/sender.avatarurl}}
+        {{^sender.avatarurl}}
+            <span class="block_matrixchat-avatar-fallback rounded-circle">{{#pix}} i/user, core {{/pix}}</span>
+        {{/sender.avatarurl}}
+    </div>
     <div class="block_matrixchat-bubble min-w-0 flex-grow-1">
         <div class="block_matrixchat-meta small">
-            {{^isown}}<span class="block_matrixchat-sendername font-weight-bold fw-bold">{{sender.name}}</span>{{/isown}}
-            {{#isown}}<span class="block_matrixchat-sendername font-weight-bold fw-bold">{{#str}} you, block_matrixchat {{/str}}</span>{{/isown}}
+            <span class="block_matrixchat-sendername font-weight-bold fw-bold">{{sender.name}}</span>
             <time class="block_matrixchat-time text-muted" datetime="{{datetime}}">{{timelabel}}</time>
         </div>
         {{#replyto}}

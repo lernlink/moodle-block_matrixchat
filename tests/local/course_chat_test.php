@@ -88,6 +88,27 @@ final class course_chat_test extends \advanced_testcase {
     }
 
     /**
+     * The own sender has the same shape as senders of formatted messages, without contacting the homeserver.
+     */
+    public function test_get_self_sender(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $this->mock_matrix([]);
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user(['firstname' => 'Lena', 'lastname' => 'Schmidt']);
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@lena:example.org');
+
+        $sender = course_chat::for_course($course->id, $student)->get_self_sender();
+
+        $this->assertSame('@lena:example.org', $sender['matrixid']);
+        $this->assertSame((int) $student->id, $sender['userid']);
+        $this->assertSame('Lena Schmidt', $sender['name']);
+        $this->assertNotEmpty($sender['avatarurl']);
+        $this->assertSame([], $this->requested_uris());
+    }
+
+    /**
      * A user enrolled in two courses only ever reaches the room of the course they are in.
      */
     public function test_room_isolation(): void {

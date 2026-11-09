@@ -42,6 +42,8 @@ $string['settings:communicationheading'] = 'Matrix connection';
 $string['settings:communicationheading_desc'] = 'The block reuses the homeserver URL and the admin access token of the <a href="{$a}">Matrix communication provider</a>. The communication subsystem must be enabled and the course must use the Matrix provider.';
 $string['settings:maxmessagelength'] = 'Maximum message length';
 $string['settings:maxmessagelength_desc'] = 'Maximum number of characters of a single message sent from the block.';
+$string['settings:ownmessagesright'] = 'Own messages on the right';
+$string['settings:ownmessagesright_desc'] = 'Show the messages of the current user on the right side of the chat, with the avatar on the right. By default all messages are aligned left with avatar and name.';
 $string['settings:pagesize'] = 'Messages per page';
 $string['settings:pagesize_desc'] = 'Number of messages loaded at once when opening the chat or scrolling up.';
 $string['settings:pollinterval'] = 'Poll interval';

@@ -25,6 +25,7 @@
     * courseid - Course id.
     * roomname - Name of the room.
     * height - CSS height of the message area.
+    * ownright - Whether own messages are placed on the right.
     * canpost - Whether the composer is shown.
     * maxlength - Maximum message length.
     * mediaenabled - Whether image/file/emoji buttons are shown (phase 2).
@@ -35,12 +36,13 @@
         "courseid": 2,
         "roomname": "Course chat",
         "height": "520px",
+        "ownright": false,
         "canpost": true,
         "maxlength": 4000,
         "mediaenabled": false
     }
 }}
-<div class="block_matrixchat-chat" id="{{uniqid}}" data-region="block_matrixchat-chat" data-courseid="{{courseid}}">
+<div class="block_matrixchat-chat{{#ownright}} block_matrixchat-ownright{{/ownright}}" id="{{uniqid}}" data-region="block_matrixchat-chat" data-courseid="{{courseid}}">
     {{> block_matrixchat/header }}
 
     <div class="block_matrixchat-logwrapper position-relative">

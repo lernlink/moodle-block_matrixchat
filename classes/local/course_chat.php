@@ -149,6 +149,25 @@ class course_chat {
     }
 
     /**
+     * The user as a message sender, for messages the browser shows before the server confirms them.
+     *
+     * Same shape as the sender of formatted messages, so grouping and avatars match.
+     *
+     * @return array{matrixid: string, userid: int, name: string, avatarurl: string}
+     */
+    public function get_self_sender(): array {
+        global $PAGE;
+        $picture = new \user_picture($this->user);
+        $picture->size = user_mapper::AVATAR_SIZE;
+        return [
+            'matrixid' => (string) $this->get_matrix_userid(),
+            'userid' => (int) $this->user->id,
+            'name' => fullname($this->user, has_capability('moodle/site:viewfullnames', $this->context, $this->user)),
+            'avatarurl' => $picture->get_url($PAGE)->out(false),
+        ];
+    }
+
+    /**
      * Whether the user may post.
      *
      * @return bool

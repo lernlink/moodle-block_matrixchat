@@ -56,6 +56,13 @@ if ($ADMIN->fulltree) {
         PARAM_INT,
     ));
 
+    $settings->add(new admin_setting_configcheckbox(
+        'block_matrixchat/ownmessagesright',
+        get_string('settings:ownmessagesright', 'block_matrixchat'),
+        get_string('settings:ownmessagesright_desc', 'block_matrixchat'),
+        0,
+    ));
+
     $settings->add(new admin_setting_heading(
         'block_matrixchat/uploadheading',
         get_string('settings:uploadheading', 'block_matrixchat'),

@@ -445,7 +445,7 @@ class Chat {
             timelabel: new Date(now * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
             daykey: this.lastDayKey() || new Date().toISOString().slice(0, 10),
             daylabel: '',
-            sender: {matrixid: 'self', userid: 0, name: '', avatarurl: ''},
+            sender: {...this.config.self},
             isown: true,
             edited: false,
         };
@@ -815,6 +815,7 @@ class Chat {
  * @param {number} config.maxLength
  * @param {boolean} config.canPost
  * @param {boolean} config.canDelete
+ * @param {Object} config.self The user as message sender: matrixid, userid, name, avatarurl.
  * @param {boolean} config.uploadEnabled
  * @param {string} config.uploadUrl
  * @param {number} config.maxUploadBytes

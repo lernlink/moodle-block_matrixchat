@@ -42,6 +42,8 @@ $string['settings:communicationheading'] = 'Matrix-Verbindung';
 $string['settings:communicationheading_desc'] = 'Der Block verwendet die Homeserver-URL und das Admin-Zugriffstoken des <a href="{$a}">Matrix-Kommunikationsanbieters</a>. Das Kommunikationssubsystem muss aktiviert sein und der Kurs muss den Matrix-Anbieter verwenden.';
 $string['settings:maxmessagelength'] = 'Maximale Nachrichtenlänge';
 $string['settings:maxmessagelength_desc'] = 'Maximale Anzahl Zeichen einer einzelnen Nachricht, die aus dem Block gesendet wird.';
+$string['settings:ownmessagesright'] = 'Eigene Nachrichten rechts';
+$string['settings:ownmessagesright_desc'] = 'Nachrichten der angemeldeten Person rechts im Chat anzeigen, mit dem Profilbild rechts. Standardmäßig stehen alle Nachrichten links mit Profilbild und Name.';
 $string['settings:pagesize'] = 'Nachrichten pro Seite';
 $string['settings:pagesize_desc'] = 'Anzahl der Nachrichten, die beim Öffnen des Chats oder beim Hochscrollen auf einmal geladen werden.';
 $string['settings:pollinterval'] = 'Abfrageintervall';
