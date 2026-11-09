@@ -152,7 +152,6 @@ $string['replyingto'] = 'Antwort an {$a}';
 $string['quotedmessage'] = 'Beantwortete Nachricht';
 $string['quoteunavailable'] = 'Nachricht nicht geladen';
 $string['jumptomessage'] = 'Zur beantworteten Nachricht springen';
-$string['closeimage'] = 'Schließen';
 $string['error:notownevent'] = 'Sie können nur eigene Nachrichten und Reaktionen löschen.';
 $string['error:moderationforbidden'] = 'Der Chatserver erlaubt Ihnen noch nicht, Nachrichten anderer Teilnehmender zu löschen. Moderationsrechte im Chatraum erhalten Rollen mit der Fähigkeit communication/matrix:moderator; die Änderung kann einige Minuten dauern.';
 $string['error:invalidreaction'] = 'Ungültige Reaktion.';
@@ -166,3 +165,13 @@ $string['privacy:metadata:preference:notify'] = 'Ob die Person die Benachrichtig
 $string['privacy:preference:notify'] = 'Benachrichtigungen über den Chat des Kurses {$a}';
 $string['error:encrypted'] = 'Der Chatraum des Kurses ist Ende-zu-Ende-verschlüsselt.';
 $string['state:encrypted'] = 'Der Chatraum dieses Kurses ist Ende-zu-Ende-verschlüsselt und kann hier deshalb nicht angezeigt werden. Bitte nutzen Sie für diesen Raum eine Matrix-App wie Element. Von Moodle erstellte Räume sind nicht verschlüsselt; Administrator/innen finden Details in der Plugin-Dokumentation.';
+
+// 0.4.1: image viewer.
+$string['imageviewer'] = 'Bildansicht';
+$string['viewerclose'] = 'Schließen';
+$string['viewerdownload'] = 'Herunterladen';
+$string['vieweropen'] = 'In neuem Tab öffnen';
+$string['viewerprevious'] = 'Vorheriges Bild';
+$string['viewernext'] = 'Nächstes Bild';
+$string['viewercounter'] = '{$a->index} / {$a->total}';
+$string['viewerposition'] = 'Bild {$a->index} von {$a->total}: {$a->name}';

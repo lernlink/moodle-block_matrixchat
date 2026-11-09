@@ -53,8 +53,16 @@ of the message area (default 520px in side regions, 70vh in content regions).
 The composer is one row, as in Element: the input, the emoji picker, one
 attach button for images and files (capability `block/matrixchat:upload`, size
 and type limits in the settings) and a round send button with a paper plane.
-The input grows with the text; the buttons stay on its last line. Images show as thumbnails that open in a
-lightbox, files as download links. Hovering (or focusing) a message shows
+The input grows with the text; the buttons stay on its last line.
+
+Images show as thumbnails, files as download links. A click on an image opens
+a full screen viewer: sender and date, download, open in a new tab, file name
+and size. Previous and next (buttons, arrow keys, swipe) move through the
+images of the loaded history; Escape or a click beside the image closes it and
+returns the focus to the image in the chat. Ctrl/Cmd+click opens the original
+in a new tab as before.
+
+Hovering (or focusing) a message shows
 actions: react with an emoji, reply with a quote, and delete own messages
 (capability `block/matrixchat:deleteown`). Course instructors can delete the
 messages of other participants too (capability `block/matrixchat:deleteany`,

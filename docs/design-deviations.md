@@ -21,7 +21,7 @@ decision" follow the client's answers and UI feedback of November 2026.
 | Loading older messages | Not in the design | Infinite scroll upwards with a spinner | SPEC section 5.2. |
 | New messages while scrolled up | Not in the design | "New messages" pill at the bottom of the log | SPEC section 5.2. |
 | Failed message | Not in the design | "Could not be sent. Retry" under the message | SPEC section 5.3. |
-| Attachments | Not in the design | Images as thumbnails (max 320 px high) opening in a lightbox; files as a bordered download link with name and size | Phase 2. |
+| Attachments | Not in the design | Images as thumbnails (max 320 px high) opening in a full screen viewer with sender, date, download and navigation through the images of the loaded history; files as a bordered download link with name and size | Phase 2. |
 | Reactions, replies, deletion | Not in the design | Hover/focus action bar in a rounded pill (react, reply, delete); the hovered text gets a rounded highlight; reaction pills under the message; quote block above replies that jumps to the original; deletion with confirmation shows "Message deleted" | Client decision: time and hover actions are wanted. Everybody deletes own messages, course instructors also those of others (moderation). |
 | Unread marker | Not in the design | Red "Unread messages" line before the first unread message; the list opens scrolled to it | Phase 2 read marker. Other people's read receipts are not shown (no design). |
 | Course header region (Boost Union) | — | Not supported | The region is too narrow and has no height; documented in README. |

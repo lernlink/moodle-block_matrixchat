@@ -66,6 +66,7 @@ abstract class chat_function extends external_api {
             'timestamp' => new external_value(PARAM_INT, 'Unix timestamp of the event'),
             'datetime' => new external_value(PARAM_RAW, 'ISO 8601 timestamp for the time element'),
             'timelabel' => new external_value(PARAM_TEXT, 'Localised time of day'),
+            'fulltimelabel' => new external_value(PARAM_TEXT, 'Localised date and time'),
             'daykey' => new external_value(PARAM_RAW, 'Day of the event in the user timezone, YYYY-MM-DD'),
             'daylabel' => new external_value(PARAM_TEXT, 'Localised date for the day separator'),
             'sender' => new external_single_structure([

@@ -114,6 +114,7 @@ final class event_formatter_test extends \advanced_testcase {
         $this->assertSame(userdate(1700000000, '%Y-%m-%d'), $messages[0]['daykey']);
         $this->assertNotEmpty($messages[0]['daylabel']);
         $this->assertNotEmpty($messages[0]['timelabel']);
+        $this->assertSame(userdate(1700000000, get_string('strftimedatetime', 'langconfig')), $messages[0]['fulltimelabel']);
         $this->assertSame(date(DATE_ATOM, 1700000000), $messages[0]['datetime']);
 
         $this->assertFalse($messages[1]['isown']);

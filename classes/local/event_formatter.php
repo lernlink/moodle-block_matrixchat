@@ -271,6 +271,7 @@ class event_formatter {
             'timestamp' => $timestamp,
             'datetime' => date(DATE_ATOM, $timestamp),
             'timelabel' => userdate($timestamp, get_string('strftimetime', 'langconfig')),
+            'fulltimelabel' => userdate($timestamp, get_string('strftimedatetime', 'langconfig')),
             'daykey' => userdate($timestamp, '%Y-%m-%d'),
             'daylabel' => $this->day_label($timestamp),
             'sender' => [

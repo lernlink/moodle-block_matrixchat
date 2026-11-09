@@ -27,6 +27,7 @@
     * html - Sanitised HTML body (already escaped on the server).
     * datetime - ISO 8601 timestamp.
     * timelabel - Localised time.
+    * fulltimelabel - Localised date and time (tooltip of the time, shown in the image viewer).
     * sender - Object with name and avatarurl.
     * isown - Whether the current user sent it.
     * grouped - Whether avatar and name are hidden (same sender as the previous message).
@@ -48,6 +49,7 @@
         "html": "Hello",
         "datetime": "2024-02-12T10:00:00+00:00",
         "timelabel": "10:00",
+        "fulltimelabel": "12 February 2024, 10:00 AM",
         "sender": {"name": "Maria Mustermann", "avatarurl": ""},
         "isown": false,
         "grouped": false,
@@ -74,7 +76,7 @@
     <div class="block_matrixchat-bubble min-w-0 flex-grow-1">
         <div class="block_matrixchat-meta small">
             <span class="block_matrixchat-sendername font-weight-bold fw-bold">{{sender.name}}</span>
-            <time class="block_matrixchat-time text-muted" datetime="{{datetime}}">{{timelabel}}</time>
+            <time class="block_matrixchat-time text-muted" datetime="{{datetime}}" title="{{fulltimelabel}}">{{timelabel}}</time>
         </div>
         {{#replyto}}
             <button type="button" class="block_matrixchat-quote{{^replyquote}} block_matrixchat-quote-missing{{/replyquote}}"
@@ -94,7 +96,7 @@
                 {{#media}}
                     {{#isimage}}
                         <a href="{{url}}" target="_blank" rel="noopener" class="block_matrixchat-media block_matrixchat-media-image d-inline-block"
-                           aria-label="{{#str}} openimage, block_matrixchat {{/str}}">
+                           data-name="{{name}}" data-size="{{sizelabel}}" aria-label="{{#str}} openimage, block_matrixchat {{/str}}">
                             <img src="{{thumburl}}" alt="{{#str}} imageof, block_matrixchat, {{name}} {{/str}}" loading="lazy"
                                  {{#width}}width="{{width}}"{{/width}} {{#height}}height="{{height}}"{{/height}}>
                         </a>

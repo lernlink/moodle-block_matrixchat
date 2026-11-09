@@ -10,6 +10,16 @@
   are removed.
 - The emoji picker opens on the right, above the emoji button.
 - The placeholder of the input stays on one line in a narrow block.
+- Images open in a full screen viewer instead of a dialog: dark blurred
+  background, the image fitted to the screen (never enlarged), sender and
+  date, download, open in a new tab, file name and size. Previous and next
+  with buttons, arrow keys and swipe through the images of the loaded history,
+  with a counter. The thumbnail shows at once and is replaced by the
+  original; the image grows out of its thumbnail and shrinks back on close
+  (no animation with reduced motion). Escape, the close button or a click
+  beside the image closes it, the focus returns to the image in the chat.
+- Messages carry `fulltimelabel` (date and time in the user's timezone),
+  shown as the tooltip of the message time and in the viewer.
 
 ## 0.4.0 (2026-11-09)
 

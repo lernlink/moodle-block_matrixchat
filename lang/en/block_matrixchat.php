@@ -152,7 +152,6 @@ $string['replyingto'] = 'Replying to {$a}';
 $string['quotedmessage'] = 'Replied-to message';
 $string['quoteunavailable'] = 'Message not loaded';
 $string['jumptomessage'] = 'Jump to the replied-to message';
-$string['closeimage'] = 'Close';
 $string['error:notownevent'] = 'You can only delete your own messages and reactions.';
 $string['error:moderationforbidden'] = 'The chat server does not allow you to delete messages of other participants yet. Moderator rights in the chat room are granted to roles with the capability communication/matrix:moderator; the change may take a few minutes.';
 $string['error:invalidreaction'] = 'Invalid reaction.';
@@ -166,3 +165,13 @@ $string['privacy:metadata:preference:notify'] = 'Whether the user turned the not
 $string['privacy:preference:notify'] = 'Notifications about the chat of the course {$a}';
 $string['error:encrypted'] = 'The course chat room is end-to-end encrypted.';
 $string['state:encrypted'] = 'The chat room of this course is end-to-end encrypted, so it cannot be shown here. Please use a Matrix app such as Element for this room. Rooms created by Moodle are not encrypted; administrators can find details in the plugin documentation.';
+
+// 0.4.1: image viewer.
+$string['imageviewer'] = 'Image viewer';
+$string['viewerclose'] = 'Close';
+$string['viewerdownload'] = 'Download';
+$string['vieweropen'] = 'Open in a new tab';
+$string['viewerprevious'] = 'Previous image';
+$string['viewernext'] = 'Next image';
+$string['viewercounter'] = '{$a->index} / {$a->total}';
+$string['viewerposition'] = 'Image {$a->index} of {$a->total}: {$a->name}';

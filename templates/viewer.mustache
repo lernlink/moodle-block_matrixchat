@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_matrixchat/viewer
+
+    Full screen image viewer of the chat. One per block, filled and opened by
+    block_matrixchat/lightbox: sender and time at the top, download, open in a
+    new tab and close on the right, previous and next at the sides, file name
+    and size below the image.
+
+    Context variables required for this template:
+    * None.
+
+    Example context (json):
+    {
+    }
+}}
+<dialog class="block_matrixchat-viewer" data-region="viewer" aria-label="{{#str}} imageviewer, block_matrixchat {{/str}}">
+    <div class="block_matrixchat-viewer-shade" data-region="viewer-shade"></div>
+    <div class="block_matrixchat-viewer-top" data-region="viewer-chrome">
+        <div class="block_matrixchat-viewer-sender">
+            <img class="block_matrixchat-viewer-avatar rounded-circle" data-region="viewer-avatar" src="data:," alt="" width="36" height="36">
+            <span class="block_matrixchat-viewer-avatar block_matrixchat-viewer-avatar-fallback rounded-circle" data-region="viewer-avatar-fallback" aria-hidden="true">
+                <i class="icon fa fa-user fa-fw" aria-hidden="true"></i>
+            </span>
+            <div class="block_matrixchat-viewer-who">
+                <div class="block_matrixchat-viewer-name" data-region="viewer-name"></div>
+                <time class="block_matrixchat-viewer-time" data-region="viewer-time"></time>
+            </div>
+        </div>
+        <div class="block_matrixchat-viewer-tools">
+            <span class="block_matrixchat-viewer-counter" data-region="viewer-counter" aria-hidden="true"></span>
+            <a class="block_matrixchat-viewer-button" data-region="viewer-download" href="#" download
+               aria-label="{{#str}} viewerdownload, block_matrixchat {{/str}}" title="{{#str}} viewerdownload, block_matrixchat {{/str}}">
+                <i class="icon fa fa-download fa-fw" aria-hidden="true"></i>
+            </a>
+            <a class="block_matrixchat-viewer-button" data-region="viewer-open" href="#" target="_blank" rel="noopener"
+               aria-label="{{#str}} vieweropen, block_matrixchat {{/str}}" title="{{#str}} vieweropen, block_matrixchat {{/str}}">
+                <i class="icon fa fa-up-right-from-square fa-fw" aria-hidden="true"></i>
+            </a>
+            <button type="button" class="block_matrixchat-viewer-button" data-action="viewer-close" autofocus
+                    aria-label="{{#str}} viewerclose, block_matrixchat {{/str}}" title="{{#str}} viewerclose, block_matrixchat {{/str}}">
+                <i class="icon fa fa-xmark fa-fw" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+    <div class="block_matrixchat-viewer-stage" data-region="viewer-stage">
+        <img class="block_matrixchat-viewer-image" data-region="viewer-image" src="data:," alt="" draggable="false">
+        <div class="block_matrixchat-viewer-spinner" data-region="viewer-spinner" aria-hidden="true"></div>
+    </div>
+    <button type="button" class="block_matrixchat-viewer-button block_matrixchat-viewer-nav block_matrixchat-viewer-prev" data-action="viewer-prev"
+            aria-label="{{#str}} viewerprevious, block_matrixchat {{/str}}" title="{{#str}} viewerprevious, block_matrixchat {{/str}}">
+        <i class="icon fa fa-chevron-left fa-fw" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="block_matrixchat-viewer-button block_matrixchat-viewer-nav block_matrixchat-viewer-next" data-action="viewer-next"
+            aria-label="{{#str}} viewernext, block_matrixchat {{/str}}" title="{{#str}} viewernext, block_matrixchat {{/str}}">
+        <i class="icon fa fa-chevron-right fa-fw" aria-hidden="true"></i>
+    </button>
+    <div class="block_matrixchat-viewer-caption" data-region="viewer-chrome">
+        <span class="block_matrixchat-viewer-filename" data-region="viewer-filename"></span>
+        <span class="block_matrixchat-viewer-filesize" data-region="viewer-filesize"></span>
+    </div>
+    <div class="sr-only visually-hidden" data-region="viewer-announce" aria-live="polite"></div>
+</dialog>

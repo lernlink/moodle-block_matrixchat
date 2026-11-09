@@ -26,7 +26,6 @@
  */
 
 import {getString} from 'core/str';
-import Modal from 'core/modal';
 import ModalDeleteCancel from 'core/modal_delete_cancel';
 import ModalEvents from 'core/modal_events';
 import Pending from 'core/pending';
@@ -37,6 +36,7 @@ import Poller from './poller';
 import Composer from './composer';
 import MessageList from './messagelist';
 import Uploader from './uploader';
+import Lightbox from './lightbox';
 
 const SELECTORS = {
     LOG: '[data-region="log"]',
@@ -105,6 +105,7 @@ class Chat {
         this.readMarker = null;
         this.lastMarked = null;
         this.markTimer = null;
+        this.lightbox = new Lightbox(this.log);
         this.poller = new Poller(() => this.poll(), {interval: config.pollInterval * 1000});
 
         const composerForm = root.querySelector(SELECTORS.COMPOSER);
@@ -190,11 +191,10 @@ class Chat {
             this.confirmDelete(eventId);
         } else if (target.closest(SELECTORS.JUMP_TO)) {
             this.jumpTo(target.closest(SELECTORS.JUMP_TO).dataset.target);
-        } else if (target.closest(SELECTORS.IMAGE_LINK)) {
+        } else if (target.closest(SELECTORS.IMAGE_LINK) && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            // Ctrl/Cmd/Shift+click keeps the browser behaviour (new tab or window).
             event.preventDefault();
-            const link = target.closest(SELECTORS.IMAGE_LINK);
-            const image = link.querySelector('img');
-            this.openImage(link.getAttribute('href'), image ? image.getAttribute('alt') : '');
+            this.lightbox.open(target.closest(SELECTORS.IMAGE_LINK));
         }
     }
 
@@ -452,6 +452,7 @@ class Chat {
             timestamp: now,
             datetime: new Date(now * 1000).toISOString(),
             timelabel: new Date(now * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}),
+            fulltimelabel: new Date(now * 1000).toLocaleString(),
             daykey: this.lastDayKey() || new Date().toISOString().slice(0, 10),
             daylabel: '',
             sender: {...this.config.self},
@@ -646,29 +647,6 @@ class Chat {
         this.list.scrollTo(element);
         this.list.highlight(element);
         element.focus({preventScroll: true});
-    }
-
-    /**
-     * Show an image in a modal.
-     *
-     * @param {string} url
-     * @param {string} name
-     * @returns {Promise<void>}
-     */
-    async openImage(url, name) {
-        const image = document.createElement('img');
-        image.src = url;
-        image.alt = name;
-        const wrapper = document.createElement('div');
-        wrapper.className = 'block_matrixchat-lightbox text-center';
-        wrapper.appendChild(image);
-        await Modal.create({
-            title: name,
-            body: wrapper.outerHTML,
-            large: true,
-            show: true,
-            removeOnClose: true,
-        });
     }
 
     /**

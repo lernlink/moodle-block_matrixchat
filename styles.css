@@ -457,12 +457,274 @@
     outline: 0;
 }
 
-/* Lightbox. */
-.block_matrixchat-lightbox img {
-    max-width: 100%;
-    max-height: 75vh;
+/* Image viewer: full screen and dark in light and dark mode, like every photo viewer. */
+html.block_matrixchat-viewer-open {
+    overflow: hidden;
+}
+
+.block_matrixchat-viewer {
+    --block_matrixchat-viewer-fg: #fff;
+    --block_matrixchat-viewer-shade: rgba(0, 0, 0, 0.92);
+    --block_matrixchat-viewer-button-bg: rgba(255, 255, 255, 0.12);
+    --block_matrixchat-viewer-button-hover: rgba(255, 255, 255, 0.24);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--block_matrixchat-viewer-fg);
+    background: transparent;
+    border: 0;
+}
+
+.block_matrixchat-viewer::backdrop {
+    background: transparent;
+}
+
+.block_matrixchat-viewer-shade {
+    position: absolute;
+    inset: 0;
+    background: var(--block_matrixchat-viewer-shade);
+    backdrop-filter: blur(12px);
+}
+
+.block_matrixchat-viewer-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+}
+
+.block_matrixchat-viewer-sender {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.block_matrixchat-viewer-avatar {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    object-fit: cover;
+}
+
+.block_matrixchat-viewer-avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--block_matrixchat-viewer-button-bg);
+}
+
+.block_matrixchat-viewer .block_matrixchat-viewer-avatar[hidden] {
+    display: none;
+}
+
+.block_matrixchat-viewer-who {
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.block_matrixchat-viewer-name {
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.block_matrixchat-viewer-time {
     display: block;
-    margin: 0 auto;
+    font-size: 0.8125rem;
+    opacity: 0.7;
+}
+
+.block_matrixchat-viewer-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.block_matrixchat-viewer-counter {
+    margin-right: 0.5rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
+.block_matrixchat-viewer-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    color: inherit;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.block_matrixchat-viewer-button:hover,
+.block_matrixchat-viewer-button:focus-visible {
+    color: inherit;
+    background: var(--block_matrixchat-viewer-button-hover);
+}
+
+.block_matrixchat-viewer-button:focus-visible {
+    outline: 2px solid var(--block_matrixchat-viewer-fg);
+    outline-offset: 2px;
+}
+
+.block_matrixchat-viewer-button .icon {
+    margin: 0;
+    color: inherit;
+}
+
+.block_matrixchat-viewer-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 3rem;
+    height: 3rem;
+    margin-top: -1.5rem;
+    background: var(--block_matrixchat-viewer-button-bg);
+}
+
+.block_matrixchat-viewer-prev {
+    left: 1rem;
+}
+
+.block_matrixchat-viewer-next {
+    right: 1rem;
+}
+
+.block_matrixchat-viewer .block_matrixchat-viewer-nav:disabled {
+    visibility: hidden;
+}
+
+.block_matrixchat-viewer .block_matrixchat-viewer-button[hidden],
+.block_matrixchat-viewer .block_matrixchat-viewer-counter[hidden],
+.block_matrixchat-viewer .block_matrixchat-viewer-filesize[hidden] {
+    display: none;
+}
+
+.block_matrixchat-viewer-stage {
+    position: absolute;
+    inset: 4rem 5rem 3.5rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pinch-zoom;
+}
+
+.block_matrixchat-viewer-image {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.5);
+}
+
+.block_matrixchat-viewer-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem 1rem;
+    font-size: 0.875rem;
+}
+
+.block_matrixchat-viewer-filename {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.block_matrixchat-viewer-filesize {
+    flex: none;
+    opacity: 0.7;
+}
+
+.block_matrixchat-viewer-spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -1.25rem 0 0 -1.25rem;
+    border: 3px solid var(--block_matrixchat-viewer-button-hover);
+    border-top-color: var(--block_matrixchat-viewer-fg);
+    border-radius: 50%;
+    opacity: 0;
+    animation: block_matrixchat-viewer-spin 0.8s linear infinite, block_matrixchat-viewer-appear 0.2s ease 0.3s forwards;
+}
+
+/* The spinner only shows when the original takes longer than 0.3 seconds. */
+.block_matrixchat-viewer-loading .block_matrixchat-viewer-spinner {
+    display: block;
+}
+
+@keyframes block_matrixchat-viewer-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes block_matrixchat-viewer-appear {
+    to {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .block_matrixchat-viewer-top {
+        padding: 0.5rem;
+    }
+
+    .block_matrixchat-viewer-stage {
+        inset: 3.5rem 0.5rem 3rem;
+    }
+
+    .block_matrixchat-viewer-nav {
+        width: 2.5rem;
+        height: 2.5rem;
+        margin-top: -1.25rem;
+    }
+
+    .block_matrixchat-viewer-prev {
+        left: 0.5rem;
+    }
+
+    .block_matrixchat-viewer-next {
+        right: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block_matrixchat-viewer-spinner {
+        animation-duration: 2.4s, 0.1s;
+    }
 }
 
 /* The placeholder stays on one line, so the empty input never scrolls in a narrow block. */
