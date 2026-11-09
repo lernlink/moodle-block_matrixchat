@@ -17,19 +17,15 @@
 {{!
     @template block_matrixchat/header
 
-    Room header with avatar, name and member count. In the wide layout the
-    media tools of the composer move up here (phase 2).
+    Room header with avatar, name and member count. All tools live in the
+    composer, as in Element (client feedback).
 
     Context variables required for this template:
     * roomname - Name of the room.
-    * uploadenabled - Whether the image and file buttons are shown.
-    * emojienabled - Whether the emoji button is shown.
 
     Example context (json):
     {
-        "roomname": "Course chat",
-        "uploadenabled": true,
-        "emojienabled": true
+        "roomname": "Course chat"
     }
 }}
 <div class="block_matrixchat-header d-flex align-items-center" data-region="header">
@@ -40,29 +36,4 @@
         <div class="block_matrixchat-roomname font-weight-bold fw-bold text-truncate" data-region="roomname">{{roomname}}</div>
         <div class="block_matrixchat-membercount small text-muted" data-region="membercount"></div>
     </div>
-    {{#canpost}}
-    <div class="block_matrixchat-headertools" data-region="header-tools">
-        {{#uploadenabled}}
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-image"
-                    aria-label="{{#str}} attachimage, block_matrixchat {{/str}}" title="{{#str}} attachimage, block_matrixchat {{/str}}">
-                {{#pix}} e/insert_edit_image, core {{/pix}}
-            </button>
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-file"
-                    aria-label="{{#str}} attachfile, block_matrixchat {{/str}}" title="{{#str}} attachfile, block_matrixchat {{/str}}">
-                {{#pix}} e/insert_file, core {{/pix}}
-            </button>
-        {{/uploadenabled}}
-        {{#emojienabled}}
-            <button type="button" class="btn btn-link btn-sm p-1" data-action="toggle-emoji-picker" aria-expanded="false"
-                    aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
-                {{#pix}} e/emoticons, core {{/pix}}
-            </button>
-        {{/emojienabled}}
-    </div>
-    {{/canpost}}
-    {{! The "more actions" menu of the design has no content yet (client question Q5). }}
-    <button type="button" class="btn btn-link block_matrixchat-kebab p-1 flex-shrink-0" data-action="more" disabled
-            aria-label="{{#str}} moreactions, block_matrixchat {{/str}}" title="{{#str}} moreactions, block_matrixchat {{/str}}">
-        {{#pix}} i/moremenu, core {{/pix}}
-    </button>
 </div>

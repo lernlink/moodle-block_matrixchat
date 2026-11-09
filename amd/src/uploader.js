@@ -59,12 +59,9 @@ export default class Uploader {
     }
 
     /**
-     * Open the file dialog.
-     *
-     * @param {boolean} imagesOnly Restrict the dialog to images.
+     * Open the file dialog. The input's accept attribute lists the allowed file types.
      */
-    pick(imagesOnly) {
-        this.input.accept = imagesOnly ? 'image/*' : '';
+    pick() {
         this.input.click();
     }
 

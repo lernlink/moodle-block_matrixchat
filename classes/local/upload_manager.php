@@ -92,6 +92,21 @@ class upload_manager {
     }
 
     /**
+     * Value for the accept attribute of the file input, built from the allowed types.
+     *
+     * The browser filter is only a convenience; validate() is the actual check.
+     *
+     * @return string Comma separated extensions, or an empty string when all types are allowed.
+     */
+    public static function get_accept(): string {
+        $extensions = (new filetypes_util())->expand(self::get_allowed_types());
+        if (!$extensions || in_array('*', $extensions, true)) {
+            return '';
+        }
+        return implode(',', $extensions);
+    }
+
+    /**
      * Validate a file from $_FILES.
      *
      * @param array $file One entry of $_FILES (keys name, type, tmp_name, error, size).

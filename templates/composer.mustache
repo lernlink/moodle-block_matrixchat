@@ -17,12 +17,14 @@
 {{!
     @template block_matrixchat/composer
 
-    Message composer: textarea, expand toggle, send button and (phase 2) media tools.
+    Message composer: textarea, expand toggle, attach and emoji buttons and the
+    send button. The tools stay here in every layout, as in Element.
 
     Context variables required for this template:
     * uniqid - Unique id prefix for form element ids.
     * maxlength - Maximum message length.
-    * uploadenabled - Whether the image and file buttons are shown.
+    * uploadenabled - Whether the attach button is shown.
+    * uploadaccept - Value of the accept attribute of the file input.
     * emojienabled - Whether the emoji button and picker are shown.
 
     Example context (json):
@@ -30,6 +32,7 @@
         "uniqid": "block_matrixchat_2",
         "maxlength": 4000,
         "uploadenabled": true,
+        "uploadaccept": "image/*,.pdf",
         "emojienabled": true
     }
 }}
@@ -40,7 +43,7 @@
         </div>
     {{/emojienabled}}
     {{#uploadenabled}}
-        <input type="file" class="d-none" data-region="file-input" tabindex="-1" aria-hidden="true">
+        <input type="file" class="d-none" data-region="file-input" tabindex="-1" aria-hidden="true"{{#uploadaccept}} accept="{{uploadaccept}}"{{/uploadaccept}}>
     {{/uploadenabled}}
     <div class="block_matrixchat-replybar d-none" data-region="reply-bar">
         <span class="block_matrixchat-replylabel small text-muted text-truncate" data-region="reply-label"></span>
@@ -64,35 +67,24 @@
                 {{#pix}} t/collapsed_empty, core {{/pix}}
             </button>
         </div>
-    <div class="block_matrixchat-toolbar d-flex align-items-center">
-        <div class="block_matrixchat-mediatools" data-region="composer-tools">
-            {{#uploadenabled}}
-                <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-image"
-                        aria-label="{{#str}} attachimage, block_matrixchat {{/str}}" title="{{#str}} attachimage, block_matrixchat {{/str}}">
-                    {{#pix}} e/insert_edit_image, core {{/pix}}
-                </button>
-                <button type="button" class="btn btn-link btn-sm p-1" data-action="attach-file"
-                        aria-label="{{#str}} attachfile, block_matrixchat {{/str}}" title="{{#str}} attachfile, block_matrixchat {{/str}}">
-                    {{#pix}} e/insert_file, core {{/pix}}
-                </button>
-            {{/uploadenabled}}
-            {{#emojienabled}}
-                <button type="button" class="btn btn-link btn-sm p-1" data-action="toggle-emoji-picker" aria-expanded="false"
-                        aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
-                    {{#pix}} e/emoticons, core {{/pix}}
-                </button>
-            {{/emojienabled}}
-        </div>
-        <div class="flex-grow-1"></div>
-        <button type="submit" class="btn btn-secondary btn-sm text-uppercase block_matrixchat-send" data-action="send" disabled>
-            {{#str}} send, block_matrixchat {{/str}}
-        </button>
-    </div>
-        <div class="block_matrixchat-sidecell">
-            {{! The "more actions" menu of the design has no content yet (client question Q5). }}
-            <button type="button" class="btn btn-link block_matrixchat-kebab p-1" data-action="more" disabled
-                    aria-label="{{#str}} moreactions, block_matrixchat {{/str}}" title="{{#str}} moreactions, block_matrixchat {{/str}}">
-                {{#pix}} i/moremenu, core {{/pix}}
+        <div class="block_matrixchat-toolbar d-flex align-items-center">
+            <div class="block_matrixchat-mediatools" data-region="composer-tools">
+                {{#uploadenabled}}
+                    <button type="button" class="btn btn-link btn-sm p-1" data-action="attach"
+                            aria-label="{{#str}} attach, block_matrixchat {{/str}}" title="{{#str}} attach, block_matrixchat {{/str}}">
+                        <i class="icon fa fa-paperclip fa-fw" aria-hidden="true"></i>
+                    </button>
+                {{/uploadenabled}}
+                {{#emojienabled}}
+                    <button type="button" class="btn btn-link btn-sm p-1" data-action="toggle-emoji-picker" aria-expanded="false"
+                            aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
+                        {{#pix}} e/emoticons, core {{/pix}}
+                    </button>
+                {{/emojienabled}}
+            </div>
+            <div class="flex-grow-1"></div>
+            <button type="submit" class="btn btn-secondary btn-sm text-uppercase block_matrixchat-send" data-action="send" disabled>
+                {{#str}} send, block_matrixchat {{/str}}
             </button>
         </div>
     </div>

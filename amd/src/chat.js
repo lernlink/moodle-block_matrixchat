@@ -51,8 +51,7 @@ const SELECTORS = {
     RETRY_SEND: '[data-action="retry"]',
     MESSAGE: '[data-region="message"]',
     FILE_INPUT: '[data-region="file-input"]',
-    ATTACH_IMAGE: '[data-action="attach-image"]',
-    ATTACH_FILE: '[data-action="attach-file"]',
+    ATTACH: '[data-action="attach"]',
     EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
     REACT: '[data-action="react"]',
     TOGGLE_REACTION: '[data-action="toggle-reaction"]',
@@ -167,10 +166,8 @@ class Chat {
             this.hideNewMessages();
         } else if (target.closest(SELECTORS.EMOJI_TOGGLE) && this.composer) {
             this.composer.toggleEmojiPicker();
-        } else if (target.closest(SELECTORS.ATTACH_IMAGE) && this.uploader) {
-            this.uploader.pick(true);
-        } else if (target.closest(SELECTORS.ATTACH_FILE) && this.uploader) {
-            this.uploader.pick(false);
+        } else if (target.closest(SELECTORS.ATTACH) && this.uploader) {
+            this.uploader.pick();
         } else if (target.closest(SELECTORS.TOGGLE_REACTION) && eventId) {
             this.toggleReaction(eventId, target.closest(SELECTORS.TOGGLE_REACTION).dataset.key);
         } else if (target.closest(SELECTORS.REACT) && eventId && this.composer) {

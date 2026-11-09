@@ -196,4 +196,22 @@ final class upload_manager_test extends \advanced_testcase {
         $content = json_decode((string) $this->history[8]['request']->getBody(), true);
         $this->assertSame('m.file', $content['msgtype']);
     }
+
+    /**
+     * The accept attribute lists the extensions of the allowed types, or nothing when all are allowed.
+     */
+    public function test_get_accept(): void {
+        $this->resetAfterTest();
+
+        set_config('allowedfiletypes', '.pdf,.txt', 'block_matrixchat');
+        $this->assertSame('.pdf,.txt', upload_manager::get_accept());
+
+        set_config('allowedfiletypes', 'image', 'block_matrixchat');
+        $accept = explode(',', upload_manager::get_accept());
+        $this->assertContains('.png', $accept);
+        $this->assertContains('.jpg', $accept);
+
+        set_config('allowedfiletypes', '*', 'block_matrixchat');
+        $this->assertSame('', upload_manager::get_accept());
+    }
 }

@@ -356,7 +356,6 @@
     justify-content: center;
 }
 
-.block_matrixchat-kebab .icon,
 .block_matrixchat-expand .icon {
     margin: 0;
 }
@@ -432,20 +431,14 @@
     max-width: 100%;
 }
 
-/* Narrow layout: tools live in the composer toolbar, the header shows none. */
-.block_matrixchat-headertools {
-    display: none;
-    align-items: center;
-    gap: 0.25rem;
-}
-
+/* Attach and emoji live in the composer toolbar in every layout, as in Element. */
 .block_matrixchat-mediatools {
     display: flex;
     align-items: center;
     gap: 0.25rem;
 }
 
-/* Wide layout: media tools move into the header, the block title is visually hidden. */
+/* Wide layout: the block title is visually hidden, the room header names the chat. */
 /* stylelint-disable csstree/validator */
 @container matrixchat (min-width: 600px) {
     .block_matrixchat-container .card-title {
@@ -458,14 +451,6 @@
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
         border: 0;
-    }
-
-    .block_matrixchat-headertools {
-        display: flex;
-    }
-
-    .block_matrixchat-mediatools {
-        display: none;
     }
 
     .block_matrixchat-message {

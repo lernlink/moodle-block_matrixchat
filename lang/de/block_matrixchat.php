@@ -66,8 +66,7 @@ $string['state:settingup'] = 'Der Chat wird eingerichtet. Bitte versuchen Sie es
 $string['state:unreachable'] = 'Der Chatserver ist im Moment nicht erreichbar.';
 
 // Chat UI.
-$string['attachfile'] = 'Datei anhängen';
-$string['attachimage'] = 'Bild anhängen';
+$string['attach'] = 'Bild oder Datei anhängen';
 $string['insertemoji'] = 'Emoji einfügen';
 $string['chat'] = 'Chat';
 $string['composerplaceholder'] = 'Nachricht verfassen …';
@@ -143,7 +142,6 @@ $string['addreaction'] = 'Reaktion hinzufügen';
 $string['cancelreply'] = 'Antwort abbrechen';
 $string['deletemessage'] = 'Nachricht löschen';
 $string['deletemessageconfirm'] = 'Diese Nachricht für alle löschen? Das kann nicht rückgängig gemacht werden.';
-$string['moreactions'] = 'Weitere Aktionen';
 $string['reactedby'] = '{$a->key} von {$a->names}';
 $string['reactremove'] = 'Eigene Reaktion {$a} entfernen';
 $string['reactadd'] = 'Mit {$a} reagieren';

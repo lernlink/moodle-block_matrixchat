@@ -70,6 +70,7 @@ class chat implements renderable, templatable {
             'canpost' => $this->coursechat->can_post(),
             'maxlength' => course_chat::get_max_message_length(),
             'uploadenabled' => $this->is_upload_enabled(),
+            'uploadaccept' => $this->is_upload_enabled() ? upload_manager::get_accept() : '',
             'emojienabled' => true,
             'candelete' => $this->coursechat->can_delete_own(),
             'sesskey' => sesskey(),
