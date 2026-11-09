@@ -8,6 +8,8 @@
 - The "^" chevron that expanded the composer is removed: the input grows on its
   own up to about eight lines. Strings `expandcomposer` and `collapsecomposer`
   are removed.
+- The emoji picker opens on the right, above the emoji button.
+- The placeholder of the input stays on one line in a narrow block.
 
 ## 0.4.0 (2026-11-09)
 

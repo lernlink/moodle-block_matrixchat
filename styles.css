@@ -465,11 +465,18 @@
     margin: 0 auto;
 }
 
-/* Emoji picker (core/emoji/picker) floats above the composer. */
+/* The placeholder stays on one line, so the empty input never scrolls in a narrow block. */
+.block_matrixchat-input::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Emoji picker (core/emoji/picker) floats above the composer, on the right next to the emoji button. */
 .block_matrixchat-emojipicker {
     position: absolute;
     bottom: 100%;
-    left: 0.5rem;
+    right: 0.5rem;
     z-index: 1030;
     max-width: calc(100% - 1rem);
 }
