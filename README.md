@@ -12,7 +12,8 @@ Moodle talks to the homeserver on the user's behalf.
 
 ## Requirements
 
-- Moodle 4.5 or later (tested on 4.5, CI on 4.5, 5.1 and 5.3), PHP 8.1 to 8.4.
+- Moodle 4.5 LTS (branch `MOODLE_405_STABLE`), PHP 8.1 to 8.3. Moodle 5.x is not
+  supported yet.
 - The communication subsystem enabled (*Site administration > Development >
   Experimental > Enable communication subsystem*) and the Matrix provider
   configured (homeserver URL, admin access token, Element URL).

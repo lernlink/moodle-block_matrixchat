@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.4.1 (2026-11-09)
+## 0.5.0 (2026-11-09), release candidate for the client test
+
+- Maturity RC. Supported: Moodle 4.5 LTS only (branch `MOODLE_405_STABLE`);
+  Moodle 5.x is not supported yet.
 
 - Composer in one row as in Element: input, emoji, attach and a round send
   button with a paper plane icon (the label stays available to screen
