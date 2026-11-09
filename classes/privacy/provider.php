@@ -16,21 +16,26 @@
 
 namespace block_matrixchat\privacy;
 
+use block_matrixchat\local\notification_preferences;
 use core_privacy\local\metadata\collection;
+use core_privacy\local\request\writer;
 
 /**
  * Privacy provider for block_matrixchat.
  *
- * The block stores no personal data in the Moodle database. Messages live on
- * the Matrix homeserver configured for the Matrix communication provider;
- * export and deletion of message content are handled there. Moodle only holds
- * short-lived caches (encrypted user tokens, room member names).
+ * Messages live on the Matrix homeserver configured for the Matrix
+ * communication provider; export and deletion of message content are handled
+ * there. Moodle holds short-lived caches (encrypted user tokens, room member
+ * names) and one user preference per course for users who turned the chat
+ * notifications of that course off.
  *
  * @package    block_matrixchat
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class provider implements \core_privacy\local\metadata\provider {
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\user_preference_provider {
     /**
      * Describe where personal data flows.
      *
@@ -48,6 +53,38 @@ class provider implements \core_privacy\local\metadata\provider {
         $collection->add_subsystem_link('core_cache', [], 'privacy:metadata:cache:usertokens');
         $collection->add_subsystem_link('core_cache', [], 'privacy:metadata:cache:roommembers');
 
+        $collection->add_user_preference(
+            notification_preferences::PREFIX . '<courseid>',
+            'privacy:metadata:preference:notify',
+        );
+
         return $collection;
+    }
+
+    /**
+     * Export the per-course notification switches of a user.
+     *
+     * @param int $userid The user.
+     */
+    public static function export_user_preferences(int $userid): void {
+        global $DB;
+        $preferences = $DB->get_records_select(
+            'user_preferences',
+            'userid = :userid AND ' . $DB->sql_like('name', ':prefix'),
+            ['userid' => $userid, 'prefix' => $DB->sql_like_escape(notification_preferences::PREFIX) . '%'],
+        );
+        foreach ($preferences as $preference) {
+            $courseid = (int) substr($preference->name, strlen(notification_preferences::PREFIX));
+            $course = $DB->get_record('course', ['id' => $courseid], 'id, fullname');
+            $coursename = $course
+                ? format_string($course->fullname, true, ['context' => \context_course::instance($courseid)])
+                : (string) $courseid;
+            writer::export_user_preference(
+                'block_matrixchat',
+                $preference->name,
+                $preference->value === '0' ? get_string('no') : get_string('yes'),
+                get_string('privacy:preference:notify', 'block_matrixchat', $coursename),
+            );
+        }
     }
 }

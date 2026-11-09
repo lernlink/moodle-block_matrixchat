@@ -51,6 +51,20 @@
     height: 1.25rem;
 }
 
+/* Notification switch: the bell shows the current state. */
+.block_matrixchat-notifytoggle .icon {
+    margin: 0;
+}
+
+.block_matrixchat-notifytoggle[aria-pressed="true"] .block_matrixchat-notifyoff,
+.block_matrixchat-notifytoggle[aria-pressed="false"] .block_matrixchat-notifyon {
+    display: none;
+}
+
+.block_matrixchat-notifytoggle[aria-pressed="false"] {
+    color: var(--bs-secondary-color, var(--secondary, #6a737b));
+}
+
 /* Message log. */
 /* Scroll chaining stays on: reaching the top or bottom of the log scrolls the page as usual. */
 .block_matrixchat-log {

@@ -100,3 +100,15 @@ export const redactEvent = (courseId, eventId, txnId) => Ajax.call([{
     methodname: 'block_matrixchat_redact_event',
     args: {courseid: courseId, eventid: eventId, txnid: txnId},
 }])[0];
+
+/**
+ * Turn the notifications about the chat of a course on or off.
+ *
+ * @param {number} courseId
+ * @param {boolean} enabled
+ * @returns {Promise<Object>} Resolves with {enabled}.
+ */
+export const setNotifications = (courseId, enabled) => Ajax.call([{
+    methodname: 'block_matrixchat_set_notifications',
+    args: {courseid: courseId, enabled},
+}])[0];

@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../matrix_test_helper_trait.php');
 
 use block_matrixchat\local\matrix_client;
+use block_matrixchat\local\notification_preferences;
 use block_matrixchat\matrix_test_helper_trait;
 
 /**
@@ -76,9 +77,12 @@ final class notify_new_messages_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $author = $generator->create_user(['firstname' => 'Maria', 'lastname' => 'Mustermann']);
         $reader = $generator->create_user();
+        $muted = $generator->create_user();
         $suspended = $generator->create_user();
         $generator->enrol_user($author->id, $course->id, 'student');
         $generator->enrol_user($reader->id, $course->id, 'student');
+        $generator->enrol_user($muted->id, $course->id, 'student');
+        notification_preferences::set_enabled((int) $muted->id, (int) $course->id, false);
         $generator->enrol_user($suspended->id, $course->id, 'student', 'manual', 0, 0, ENROL_USER_SUSPENDED);
         $this->set_matrix_userid($author, '@maria:example.org');
         $this->set_matrix_userid($reader, '@reader:example.org');
@@ -121,7 +125,7 @@ final class notify_new_messages_test extends \advanced_testcase {
 
         $task->execute();
         $messages = $sink->get_messages();
-        $this->assertCount(1, $messages, 'Only the reader is notified: not the author, not the suspended user');
+        $this->assertCount(1, $messages, 'Only the reader is notified: not the author, the muted or the suspended user');
         $this->assertEquals($reader->id, $messages[0]->useridto);
         $this->assertSame('block_matrixchat', $messages[0]->component);
         $this->assertSame('newmessage', $messages[0]->eventtype);

@@ -16,8 +16,10 @@
 
 namespace block_matrixchat\privacy;
 
+use block_matrixchat\local\notification_preferences;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\metadata\types\external_location;
+use core_privacy\local\request\writer;
 
 /**
  * Tests for the privacy provider.
@@ -27,6 +29,7 @@ use core_privacy\local\metadata\types\external_location;
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_matrixchat\privacy\provider
+ * @covers     \block_matrixchat\observer
  */
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
@@ -43,5 +46,45 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertSame('matrix_homeserver', $external[0]->get_name());
         $this->assertArrayHasKey('message', $external[0]->get_privacy_fields());
         $this->assertSame('privacy:metadata:matrix', $external[0]->get_summary());
+    }
+
+    /**
+     * The per-course notification switches are exported as user preferences, other preferences are not.
+     */
+    public function test_export_user_preferences(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course(['fullname' => 'Chemistry']);
+        $user = $this->getDataGenerator()->create_user();
+        notification_preferences::set_enabled((int) $user->id, (int) $course->id, false);
+        set_user_preference('block_matrixchat_other', 'x', $user);
+
+        provider::export_user_preferences((int) $user->id);
+
+        $writer = writer::with_context(\context_system::instance());
+        $this->assertTrue($writer->has_any_data());
+        $preferences = (array) $writer->get_user_preferences('block_matrixchat');
+        $name = notification_preferences::PREFIX . $course->id;
+        $this->assertSame([$name], array_keys($preferences));
+        $this->assertSame(get_string('no'), $preferences[$name]->value);
+        $this->assertStringContainsString('Chemistry', $preferences[$name]->description);
+    }
+
+    /**
+     * Deleting a course removes its notification switches and cursor.
+     */
+    public function test_course_deletion_cleans_up(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        notification_preferences::set_enabled((int) $user->id, (int) $course->id, false);
+        $DB->insert_record('block_matrixchat_cursors', (object) [
+            'courseid' => $course->id, 'roomid' => '!r:example.org', 'lastcursor' => 'c', 'timemodified' => time(),
+        ]);
+
+        delete_course($course, false);
+
+        $this->assertFalse($DB->record_exists('user_preferences', ['name' => notification_preferences::PREFIX . $course->id]));
+        $this->assertFalse($DB->record_exists('block_matrixchat_cursors', ['courseid' => $course->id]));
     }
 }

@@ -17,6 +17,7 @@
 namespace block_matrixchat\output;
 
 use block_matrixchat\local\course_chat;
+use block_matrixchat\local\notification_preferences;
 use block_matrixchat\local\upload_manager;
 use renderable;
 use renderer_base;
@@ -60,6 +61,7 @@ class chat implements renderable, templatable {
      * @return array
      */
     public function export_for_template(renderer_base $output): array {
+        global $USER;
         $room = $this->coursechat->get_room();
         $context = $this->coursechat->get_context();
         return [
@@ -67,6 +69,8 @@ class chat implements renderable, templatable {
             'courseid' => (int) $this->coursechat->get_course()->id,
             'roomname' => format_string($room ? $room->name : '', true, ['context' => $context]),
             'height' => $this->height,
+            'shownotifytoggle' => notification_preferences::site_enabled(),
+            'notifyon' => notification_preferences::is_enabled((int) $USER->id, (int) $this->coursechat->get_course()->id),
             'ownright' => (bool) get_config('block_matrixchat', 'ownmessagesright'),
             'canpost' => $this->coursechat->can_post(),
             'maxlength' => course_chat::get_max_message_length(),

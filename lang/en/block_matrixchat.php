@@ -161,3 +161,8 @@ $string['error:invalidreaction'] = 'Invalid reaction.';
 
 // Client feedback (0.4.0): moderation, notifications, encrypted rooms.
 $string['eventmessagedeleted'] = 'Chat message deleted';
+$string['notifytoggle'] = 'Notify me about new messages in this chat';
+$string['notificationson'] = 'You will be notified about new messages in this chat. Your notification preferences decide how (web, mobile app, e-mail).';
+$string['notificationsoff'] = 'Notifications about this chat are off.';
+$string['privacy:metadata:preference:notify'] = 'Whether the user turned the notifications about new messages in the chat of a course off (one preference per course).';
+$string['privacy:preference:notify'] = 'Notifications about the chat of the course {$a}';

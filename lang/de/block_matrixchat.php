@@ -161,3 +161,8 @@ $string['error:invalidreaction'] = 'Ungültige Reaktion.';
 
 // Client feedback (0.4.0): moderation, notifications, encrypted rooms.
 $string['eventmessagedeleted'] = 'Chatnachricht gelöscht';
+$string['notifytoggle'] = 'Über neue Nachrichten in diesem Chat benachrichtigen';
+$string['notificationson'] = 'Sie werden über neue Nachrichten in diesem Chat benachrichtigt. Wie (Web, Mobile App, E-Mail), legen Ihre Mitteilungseinstellungen fest.';
+$string['notificationsoff'] = 'Benachrichtigungen für diesen Chat sind ausgeschaltet.';
+$string['privacy:metadata:preference:notify'] = 'Ob die Person die Benachrichtigungen über neue Nachrichten im Chat eines Kurses ausgeschaltet hat (eine Einstellung pro Kurs).';
+$string['privacy:preference:notify'] = 'Benachrichtigungen über den Chat des Kurses {$a}';

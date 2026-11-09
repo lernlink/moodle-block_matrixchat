@@ -68,6 +68,14 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'block/matrixchat:deleteown, block/matrixchat:deleteany',
     ],
+    'block_matrixchat_set_notifications' => [
+        'classname' => \block_matrixchat\external\set_notifications::class,
+        'description' => 'Turn the notifications about the chat of a course on or off for the current user.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'block/matrixchat:view',
+    ],
     'block_matrixchat_send_message' => [
         'classname' => \block_matrixchat\external\send_message::class,
         'description' => 'Send a text message to the course room.',

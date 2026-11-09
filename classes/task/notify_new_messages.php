@@ -19,6 +19,7 @@ namespace block_matrixchat\task;
 use block_matrixchat\local\chat_exception;
 use block_matrixchat\local\event_formatter;
 use block_matrixchat\local\matrix_client;
+use block_matrixchat\local\notification_preferences;
 use block_matrixchat\local\room_resolver;
 use block_matrixchat\local\user_mapper;
 use core\task\scheduled_task;
@@ -158,7 +159,8 @@ class notify_new_messages extends scheduled_task {
     }
 
     /**
-     * Send the notification to every participant who did not write any of the messages.
+     * Send the notification to every participant who did not write any of the messages and did not
+     * turn the notifications of this course chat off.
      *
      * @param \stdClass $course The course.
      * @param \context_course $context The course context.
@@ -173,11 +175,12 @@ class notify_new_messages extends scheduled_task {
         }
         $latest = end($messages);
         $recipients = get_enrolled_users($context, 'block/matrixchat:view', 0, 'u.*', null, 0, 0, true);
+        $muted = array_flip(notification_preferences::get_muted_userids((int) $course->id));
         $url = new \moodle_url('/course/view.php', ['id' => $course->id]);
         $sent = 0;
 
         foreach ($recipients as $recipient) {
-            if (isset($authors[(int) $recipient->id])) {
+            if (isset($authors[(int) $recipient->id]) || isset($muted[(int) $recipient->id])) {
                 continue;
             }
             $a = (object) [

@@ -31,6 +31,7 @@ import ModalDeleteCancel from 'core/modal_delete_cancel';
 import ModalEvents from 'core/modal_events';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
+import {add as addToast} from 'core/toast';
 import * as Repository from './repository';
 import Poller from './poller';
 import Composer from './composer';
@@ -48,6 +49,7 @@ const SELECTORS = {
     ROOMNAME: '[data-region="roomname"]',
     NEW_MESSAGES: '[data-action="scroll-to-bottom"]',
     RETRY_LOAD: '[data-action="retry-load"]',
+    TOGGLE_NOTIFICATIONS: '[data-action="toggle-notifications"]',
     RETRY_SEND: '[data-action="retry"]',
     MESSAGE: '[data-region="message"]',
     FILE_INPUT: '[data-region="file-input"]',
@@ -163,6 +165,8 @@ class Chat {
 
         if (target.closest(SELECTORS.RETRY_LOAD)) {
             this.load();
+        } else if (target.closest(SELECTORS.TOGGLE_NOTIFICATIONS)) {
+            this.toggleNotifications(target.closest(SELECTORS.TOGGLE_NOTIFICATIONS));
         } else if (target.closest(SELECTORS.RETRY_SEND) && eventId) {
             this.retry(eventId);
         } else if (target.closest(SELECTORS.NEW_MESSAGES)) {
@@ -602,6 +606,28 @@ class Chat {
         } catch (error) {
             await this.showError(error, false, true);
         } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
+     * Turn the notifications about this chat on or off.
+     *
+     * @param {HTMLButtonElement} button The bell button; aria-pressed holds the current state.
+     * @returns {Promise<void>}
+     */
+    async toggleNotifications(button) {
+        const pending = new Pending('block_matrixchat/chat:notifications');
+        const wanted = button.getAttribute('aria-pressed') !== 'true';
+        button.disabled = true;
+        try {
+            const result = await Repository.setNotifications(this.config.courseId, wanted);
+            button.setAttribute('aria-pressed', result.enabled ? 'true' : 'false');
+            await addToast(await getString(result.enabled ? 'notificationson' : 'notificationsoff', 'block_matrixchat'));
+        } catch (error) {
+            await this.showError(error, false, true);
+        } finally {
+            button.disabled = false;
             pending.resolve();
         }
     }

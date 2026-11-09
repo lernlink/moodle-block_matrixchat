@@ -21,6 +21,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../matrix_test_helper_trait.php');
 
 use block_matrixchat\local\chat_exception;
+use block_matrixchat\local\notification_preferences;
 use block_matrixchat\matrix_test_helper_trait;
 use core_external\external_api;
 
@@ -38,6 +39,7 @@ use core_external\external_api;
  * @covers     \block_matrixchat\external\react
  * @covers     \block_matrixchat\external\redact_event
  * @covers     \block_matrixchat\external\send_message
+ * @covers     \block_matrixchat\external\set_notifications
  */
 final class external_functions_test extends \advanced_testcase {
     use matrix_test_helper_trait;
@@ -239,5 +241,39 @@ final class external_functions_test extends \advanced_testcase {
         $this->setUser(null);
         $this->expectException(\require_login_exception::class);
         get_updates::execute($course->id, 'cursor');
+    }
+
+    /**
+     * Participants switch the notifications of a course chat off and on; outsiders cannot.
+     */
+    public function test_set_notifications(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $this->mock_matrix([]);
+        [$course, $student] = $this->create_course_and_student(self::ROOM_A);
+        $this->setUser($student);
+
+        $result = external_api::clean_returnvalue(
+            set_notifications::execute_returns(),
+            set_notifications::execute($course->id, false),
+        );
+        $this->assertFalse($result['enabled']);
+        $this->assertFalse(notification_preferences::is_enabled((int) $student->id, (int) $course->id));
+        $this->assertSame([(int) $student->id], notification_preferences::get_muted_userids((int) $course->id));
+
+        $result = set_notifications::execute($course->id, true);
+        $this->assertTrue($result['enabled']);
+        $this->assertSame([], notification_preferences::get_muted_userids((int) $course->id));
+        $this->assertCount(0, $this->history, 'No homeserver request is needed');
+
+        $outsider = $this->getDataGenerator()->create_user();
+        $this->setUser($outsider);
+        try {
+            set_notifications::execute($course->id, false);
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOTENROLLED, $e->errorcode);
+        }
+        $this->assertTrue(notification_preferences::is_enabled((int) $outsider->id, (int) $course->id));
     }
 }

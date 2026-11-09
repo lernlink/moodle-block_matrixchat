@@ -22,10 +22,14 @@
 
     Context variables required for this template:
     * roomname - Name of the room.
+    * shownotifytoggle - Whether the notification switch is shown (site setting).
+    * notifyon - Whether the user gets notifications about this chat.
 
     Example context (json):
     {
-        "roomname": "Course chat"
+        "roomname": "Course chat",
+        "shownotifytoggle": true,
+        "notifyon": true
     }
 }}
 <div class="block_matrixchat-header d-flex align-items-center" data-region="header">
@@ -36,4 +40,12 @@
         <div class="block_matrixchat-roomname font-weight-bold fw-bold text-truncate" data-region="roomname">{{roomname}}</div>
         <div class="block_matrixchat-membercount small text-muted" data-region="membercount"></div>
     </div>
+    {{#shownotifytoggle}}
+        <button type="button" class="btn btn-link block_matrixchat-notifytoggle p-1 flex-shrink-0" data-action="toggle-notifications"
+                aria-pressed="{{#notifyon}}true{{/notifyon}}{{^notifyon}}false{{/notifyon}}"
+                aria-label="{{#str}} notifytoggle, block_matrixchat {{/str}}" title="{{#str}} notifytoggle, block_matrixchat {{/str}}">
+            <i class="icon fa fa-bell fa-fw block_matrixchat-notifyon" aria-hidden="true"></i>
+            <i class="icon fa fa-bell-slash fa-fw block_matrixchat-notifyoff" aria-hidden="true"></i>
+        </button>
+    {{/shownotifytoggle}}
 </div>
