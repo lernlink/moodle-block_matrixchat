@@ -17,8 +17,9 @@
 {{!
     @template block_matrixchat/composer
 
-    Message composer: textarea, expand toggle, attach and emoji buttons and the
-    send button. The tools stay here in every layout, as in Element.
+    Message composer: one row with the expand toggle, the textarea, the emoji
+    and attach buttons and the send button. The textarea grows with its
+    content; the buttons stay on its last line, as in Element.
 
     Context variables required for this template:
     * uniqid - Unique id prefix for form element ids.
@@ -52,40 +53,32 @@
             <i class="icon fa fa-xmark fa-fw" aria-hidden="true"></i>
         </button>
     </div>
-    <div class="block_matrixchat-composergrid">
-        <div class="block_matrixchat-inputcell">
-            <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
-            <textarea id="{{uniqid}}_input" class="form-control block_matrixchat-input" data-region="input" rows="2"
-                      maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
-        </div>
-        <div class="block_matrixchat-sidecell">
-            <button type="button" class="btn btn-link block_matrixchat-expand p-1" data-action="toggle-expand"
-                    aria-expanded="false" aria-controls="{{uniqid}}_input"
-                    aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                    data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                    data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
-                {{#pix}} t/collapsed_empty, core {{/pix}}
+    <div class="block_matrixchat-composerrow">
+        <button type="button" class="btn btn-link block_matrixchat-composerbutton block_matrixchat-expand" data-action="toggle-expand"
+                aria-expanded="false" aria-controls="{{uniqid}}_input"
+                aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
+                data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
+            {{#pix}} t/collapsed_empty, core {{/pix}}
+        </button>
+        <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
+        <textarea id="{{uniqid}}_input" class="block_matrixchat-input" data-region="input" rows="1"
+                  maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
+        {{#emojienabled}}
+            <button type="button" class="btn btn-link block_matrixchat-composerbutton" data-action="toggle-emoji-picker" aria-expanded="false"
+                    aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
+                {{#pix}} e/emoticons, core {{/pix}}
             </button>
-        </div>
-        <div class="block_matrixchat-toolbar d-flex align-items-center">
-            <div class="block_matrixchat-mediatools" data-region="composer-tools">
-                {{#uploadenabled}}
-                    <button type="button" class="btn btn-link btn-sm p-1" data-action="attach"
-                            aria-label="{{#str}} attach, block_matrixchat {{/str}}" title="{{#str}} attach, block_matrixchat {{/str}}">
-                        <i class="icon fa fa-paperclip fa-fw" aria-hidden="true"></i>
-                    </button>
-                {{/uploadenabled}}
-                {{#emojienabled}}
-                    <button type="button" class="btn btn-link btn-sm p-1" data-action="toggle-emoji-picker" aria-expanded="false"
-                            aria-label="{{#str}} toggleemojipicker, block_matrixchat {{/str}}" title="{{#str}} toggleemojipicker, block_matrixchat {{/str}}">
-                        {{#pix}} e/emoticons, core {{/pix}}
-                    </button>
-                {{/emojienabled}}
-            </div>
-            <div class="flex-grow-1"></div>
-            <button type="submit" class="btn btn-secondary btn-sm text-uppercase block_matrixchat-send" data-action="send" disabled>
-                {{#str}} send, block_matrixchat {{/str}}
+        {{/emojienabled}}
+        {{#uploadenabled}}
+            <button type="button" class="btn btn-link block_matrixchat-composerbutton" data-action="attach"
+                    aria-label="{{#str}} attach, block_matrixchat {{/str}}" title="{{#str}} attach, block_matrixchat {{/str}}">
+                <i class="icon fa fa-paperclip fa-fw" aria-hidden="true"></i>
             </button>
-        </div>
+        {{/uploadenabled}}
+        <button type="submit" class="btn btn-primary block_matrixchat-send" data-action="send" disabled
+                aria-label="{{#str}} send, block_matrixchat {{/str}}" title="{{#str}} send, block_matrixchat {{/str}}">
+            <i class="icon fa fa-paper-plane fa-fw" aria-hidden="true"></i>
+        </button>
     </div>
 </form>

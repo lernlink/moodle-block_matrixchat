@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-11-09)
+
+- Composer in one row as in Element: input, emoji, attach and a round send
+  button with a paper plane icon (the label stays available to screen
+  readers). The input grows with the text; the buttons stay on its last line.
+
 ## 0.4.0 (2026-11-09)
 
 Client feedback on the open questions and the UI proposals:

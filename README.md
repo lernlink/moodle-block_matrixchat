@@ -50,9 +50,10 @@ of the message area (default 520px in side regions, 70vh in content regions).
 | Homeserver unreachable | Error with a "Try again" button; polling backs off up to five minutes. |
 | The room is end-to-end encrypted | Notice that the room cannot be shown here; nothing is read or sent. |
 
-All tools sit in the composer, as in Element: one attach button for images
-and files (capability `block/matrixchat:upload`, size and type limits in the
-settings) and an emoji picker. Images show as thumbnails that open in a
+The composer is one row, as in Element: the input, the emoji picker, one
+attach button for images and files (capability `block/matrixchat:upload`, size
+and type limits in the settings) and a round send button with a paper plane.
+The input grows with the text; the buttons stay on its last line. Images show as thumbnails that open in a
 lightbox, files as download links. Hovering (or focusing) a message shows
 actions: react with an emoji, reply with a quote, and delete own messages
 (capability `block/matrixchat:deleteown`). Course instructors can delete the

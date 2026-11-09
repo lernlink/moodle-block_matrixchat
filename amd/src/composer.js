@@ -18,7 +18,9 @@
  * emoji picker and reply state.
  *
  * Enter sends, Shift+Enter inserts a line break. The send button is disabled
- * while the input is empty or whitespace only.
+ * while the input is empty or whitespace only. The input grows with its
+ * content up to the maximum height set in the stylesheet, so the buttons next
+ * to it stay on its last line.
  *
  * @module     block_matrixchat/composer
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
@@ -70,7 +72,10 @@ export default class Composer {
             event.preventDefault();
             this.submit();
         });
-        this.input.addEventListener('input', () => this.updateSendState());
+        this.input.addEventListener('input', () => {
+            this.updateSendState();
+            this.autosize();
+        });
         this.input.addEventListener('keydown', (event) => this.handleKeydown(event));
         if (this.expandButton) {
             this.expandButton.addEventListener('click', () => this.toggleExpand());
@@ -112,6 +117,14 @@ export default class Composer {
     }
 
     /**
+     * Fit the input height to its content; min-height and max-height come from the stylesheet.
+     */
+    autosize() {
+        this.input.style.height = 'auto';
+        this.input.style.height = `${this.input.scrollHeight}px`;
+    }
+
+    /**
      * Enter sends, Shift+Enter inserts a newline, Escape cancels a reply.
      *
      * @param {KeyboardEvent} event
@@ -137,6 +150,7 @@ export default class Composer {
         const reply = this.reply;
         this.input.value = '';
         this.updateSendState();
+        this.autosize();
         this.hideEmojiPicker();
         this.clearReply();
         this.input.focus();
@@ -153,7 +167,7 @@ export default class Composer {
             'aria-label',
             expanded ? this.expandButton.dataset.labelCollapse : this.expandButton.dataset.labelExpand
         );
-        this.input.rows = expanded ? 6 : 2;
+        this.autosize();
         this.input.focus();
     }
 
@@ -302,6 +316,7 @@ export default class Composer {
         const position = start + text.length;
         this.input.setSelectionRange(position, position);
         this.updateSendState();
+        this.autosize();
     }
 
     /**

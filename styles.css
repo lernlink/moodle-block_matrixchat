@@ -370,25 +370,60 @@
 /* Composer. */
 .block_matrixchat-composer {
     border-top: 1px solid var(--block_matrixchat-border);
-    padding: 0.75rem 1rem 0.5rem;
+    padding: 0.5rem 0.75rem;
 }
 
-.block_matrixchat-composergrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 0.25rem;
-    row-gap: 0.5rem;
-    align-items: end;
-}
-
-.block_matrixchat-sidecell {
+/* One row: expand toggle, textarea, emoji, attach, send. The buttons stay on the last line of the text. */
+.block_matrixchat-composerrow {
     display: flex;
+    align-items: flex-end;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    background: var(--block_matrixchat-muted-bg);
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+}
+
+.block_matrixchat-composerrow:focus-within {
+    border-color: var(--block_matrixchat-accent);
+}
+
+/* Compact buttons by default (narrow block in a drawer), full size in the wide layout below. */
+.block_matrixchat-composerrow .block_matrixchat-composerbutton,
+.block_matrixchat-composerrow .block_matrixchat-send {
+    flex: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    margin-bottom: 0.1875rem;
+    padding: 0;
+    border-radius: 50%;
 }
 
-.block_matrixchat-expand .icon {
+.block_matrixchat-composerrow .block_matrixchat-expand {
+    width: 1.25rem;
+}
+
+.block_matrixchat-composerrow .block_matrixchat-composerbutton {
+    color: var(--bs-secondary-color, var(--secondary, #6a737b));
+}
+
+.block_matrixchat-composerrow .block_matrixchat-composerbutton:hover,
+.block_matrixchat-composerrow .block_matrixchat-composerbutton:focus-visible {
+    color: var(--bs-emphasis-color, inherit);
+    background: var(--block_matrixchat-hover-bg);
+}
+
+.block_matrixchat-composerbutton .icon,
+.block_matrixchat-send .icon {
     margin: 0;
+}
+
+/* The paper plane points to the right, as in Element. */
+.block_matrixchat-send .icon {
+    transform: rotate(45deg) translate(-0.0625rem, 0.0625rem);
 }
 
 .block_matrixchat-replybar {
@@ -411,14 +446,24 @@
 }
 
 .block_matrixchat-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-height: 9rem;
+    padding: 0.375rem 0.25rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
     resize: none;
-    background: var(--block_matrixchat-muted-bg);
-    border-color: transparent;
-    border-radius: 0.5rem;
+    font: inherit;
+    line-height: 1.5;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    outline: 0;
 }
 
 .block_matrixchat-composer-expanded .block_matrixchat-input {
     min-height: 10rem;
+    max-height: 20rem;
 }
 
 .block_matrixchat-expand .icon {
@@ -429,24 +474,12 @@
     transform: rotate(90deg);
 }
 
-.block_matrixchat-toolbar {
-    gap: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--block_matrixchat-border);
-}
-
 /* Lightbox. */
 .block_matrixchat-lightbox img {
     max-width: 100%;
     max-height: 75vh;
     display: block;
     margin: 0 auto;
-}
-
-.block_matrixchat-send {
-    min-width: 6rem;
-    border-radius: 2rem;
-    letter-spacing: 0.05em;
 }
 
 /* Emoji picker (core/emoji/picker) floats above the composer. */
@@ -460,13 +493,6 @@
 
 .block_matrixchat-emojipicker .emoji-picker {
     max-width: 100%;
-}
-
-/* Attach and emoji live in the composer toolbar in every layout, as in Element. */
-.block_matrixchat-mediatools {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
 }
 
 /* Wide layout: the block title is visually hidden, the room header names the chat. */
@@ -492,6 +518,17 @@
     .block_matrixchat-ownright .block_matrixchat-message-own {
         padding-left: 15%;
         padding-right: 1.5rem;
+    }
+
+    .block_matrixchat-composerrow .block_matrixchat-composerbutton,
+    .block_matrixchat-composerrow .block_matrixchat-send {
+        width: 2.25rem;
+        height: 2.25rem;
+        margin-bottom: 0;
+    }
+
+    .block_matrixchat-composerrow .block_matrixchat-expand {
+        width: 1.75rem;
     }
 }
 /* stylelint-enable csstree/validator */
