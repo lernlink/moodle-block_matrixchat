@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 (2026-11-09)
+
+Client feedback on the open questions and the UI proposals:
+
+- Composer: one attach button for images and files instead of two; attach and
+  emoji stay in the composer in every layout (no tools in the header any
+  more); the file dialog is pre-filtered with the allowed file types.
+- The empty "more actions" menus are gone.
+- Own messages show avatar and full name like everybody else's. New admin
+  setting "Own messages on the right" for the alternate-sides layout.
+- Moderation: course instructors can delete messages and attachments of other
+  participants (new capability `block/matrixchat:deleteany`, teacher, editing
+  teacher and manager). The deletion runs with the moderator's Matrix account;
+  a missing Matrix power level is reported clearly. New event
+  `\block_matrixchat\event\message_deleted` for every deletion.
+- Notifications per course: a bell in the chat header turns the notifications
+  of this course chat on or off for the current user (new web service
+  `block_matrixchat_set_notifications`, user preference exported by the
+  privacy provider). Deleting a course removes its preferences and cursor.
+- End-to-end encrypted rooms are detected and refused with a clear notice
+  instead of an empty chat.
+- `course_chat::redact_own()` is replaced by `course_chat::redact()`.
+
 ## 0.3.0 (2026-10-30)
 
 - Reactions: react to messages with any emoji, see who reacted, remove own

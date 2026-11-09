@@ -9,8 +9,8 @@ items marked *version-sensitive* when the client upgrades to Moodle 5.x.
 
 | # | Question | Finding |
 |---|----------|---------|
-| 1 | Is the homeserver Synapse with the admin API? | Assumed for the client (Q10 still open). The local dev server is `matrixdotorg/synapse:latest`; `POST /_synapse/admin/v1/users/{userId}/login` works with the admin token the provider already stores. The block needs this endpoint: there is no standard Matrix way to act on behalf of a user without their password or an application service. Dendrite and Conduit do not offer it. |
-| 2 | Are course rooms end-to-end encrypted? | No. `communication_feature::create_chat_room()` calls `createRoom` with `preset: private_chat`, `visibility: private` and an empty `initial_state`, so no `m.room.encryption` event is set. Synapse's default `encryption_enabled_by_default_for_room_type` is `off`. If the client's Synapse sets it to `invite` or `all`, the rooms become encrypted and this block cannot read them. **Ask the operator to confirm the setting (Q10).** |
+| 1 | Is the homeserver Synapse with the admin API? | Confirmed by the client (November 2026): Synapse, admin API available. The local dev server is `matrixdotorg/synapse:latest`; `POST /_synapse/admin/v1/users/{userId}/login` works with the admin token the provider already stores. The block needs this endpoint: there is no standard Matrix way to act on behalf of a user without their password or an application service. Dendrite and Conduit do not offer it. |
+| 2 | Are course rooms end-to-end encrypted? | No. `communication_feature::create_chat_room()` calls `createRoom` with `preset: private_chat`, `visibility: private` and an empty `initial_state`, so no `m.room.encryption` event is set. Synapse's default `encryption_enabled_by_default_for_room_type` is `off`. If the client's Synapse sets it to `invite` or `all`, the rooms become encrypted and this block cannot read them. The client's E2EE status is still unclear, so the block checks it: the membership check reads `GET /rooms/{room}/state/m.room.encryption/` (404 = not encrypted) and refuses an encrypted room with `error:encrypted` before reading or sending anything (see 3.8). **The operator should still confirm the setting.** |
 | 3 | Force join or invite? | **Invite.** `communication_feature::add_registered_matrix_user_to_room()` calls the Synapse admin endpoint `join` feature `invite_member_to_room_v1`, which invites. Users stay in membership state `invite` until a client joins. The block therefore accepts the invitation on first use: `GET /joined_rooms`, and if the course room is missing, `POST /join/{roomId}` with the user's token. The result is cached in the session for ten minutes. |
 | 4 | Where is the Matrix id stored? | Custom user profile field, shortname from `communication_matrix | matrixuserid_field` (default `matrixuserid`, category "Communication"), created by `matrix_user_manager::create_matrix_user_profile_fields()`. Read through `matrix_user_manager::get_matrixid_from_moodle()`. The field is hidden and locked. The block batches reverse lookups (Matrix id to user) with one query on `user_info_data`. |
 | 5 | Is the subsystem experimental in 4.5? | Yes: `enablecommunicationsubsystem` lives in *Development > Experimental* (`admin/settings/development.php`). It is off by default and must be enabled. `communication_feature::is_configured()` additionally requires homeserver URL, access token and Element URL to be set. *Version-sensitive:* check `moodledev.io` upgrade notes for 5.x before the client upgrade. |
@@ -98,9 +98,19 @@ itself from the events of the loaded pages; reactions of messages not loaded
 yet are kept until the message appears. Replies use `m.relates_to.m.in_reply_to`
 without the deprecated reply fallback; the quote is built server-side when the
 replied-to message is in the same page, otherwise from the DOM. Deletion is a
-redaction (`PUT /rooms/{room}/redact/{event}/{txn}`); the block only redacts
-events whose sender is the current user (checked with `GET /event`), the room
-power levels set by core (`redact: 50`) do the same on the server. Redacted
+redaction (`PUT /rooms/{room}/redact/{event}/{txn}`). The block reads the event
+first (`GET /event`): its own events need `block/matrixchat:deleteown`;
+`m.room.message` events of others need `block/matrixchat:deleteany`
+(moderation), reactions of others are never deleted. The redaction always runs
+with the acting user's token. On the server the room power levels set by core
+(`redact: 50`) apply: members may redact their own events, and core gives users
+with `communication/matrix:moderator` the level 51
+(`matrix_constants::POWER_LEVEL_MOODLE_MODERATOR`, synced by
+`communication_feature::set_matrix_power_levels()`), which is enough to redact
+events of others. A 403 on a moderation redaction becomes
+`error:moderationforbidden`. Each deletion triggers
+`\block_matrixchat\event\message_deleted` (`other.moderated`, `relateduserid`
+= author when known). Redacted
 messages arrive as `m.room.message` with empty content and
 `unsigned.redacted_because`; redacted reactions as `m.reaction` with empty
 content.
@@ -112,7 +122,21 @@ content.
 stored in `block_matrixchat_cursors`. The first run per room only stores the
 current position. One Moodle notification per course and run goes to every
 active participant with `block/matrixchat:view` except the authors of the
-new messages.
+new messages and the users who turned this course chat off with the bell in
+the header (user preference `block_matrixchat_notify_<courseid>` = `0`, stored
+only when off; removed by an observer of `course_deleted` together with the
+cursor).
+
+### 3.8 End-to-end encrypted rooms
+
+The block works on the server side and cannot decrypt Megolm events, so it
+does not support encrypted rooms. `course_chat::ensure_membership()` checks the
+`m.room.encryption` state event together with the membership; an unencrypted
+room is cached in the session like the membership, an encrypted one is
+re-checked on every call (encryption cannot be turned off again). The block
+then shows a permanent notice pointing to a Matrix app. Without this check an
+encrypted room would look empty (`m.room.encrypted` events are not in the
+filter) and plain-text posts would end up in an encrypted room.
 
 ## 4. Synapse behaviour worth knowing
 
@@ -146,5 +170,6 @@ grunt does not follow symlinked plugin directories.
 
 ## 6. Open points for the client
 
-See `README.md` section "Open questions" and SPEC section 13. The ones that
-can change the architecture: homeserver type and E2EE (Q10).
+The client answered SPEC section 13 in November 2026. Still open: the
+operator's confirmation that course rooms are not encrypted (the block refuses
+encrypted rooms, see 3.8) and test access to the client's homeserver.

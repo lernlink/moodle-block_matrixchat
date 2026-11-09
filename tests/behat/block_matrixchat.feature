@@ -59,8 +59,7 @@ Feature: Course chat block states
     When I am on the "C1" "Course" page logged in as "student1"
     Then I should see "Course chat" in the "My chat" "block"
     And "Write a message" "field" should exist in the "My chat" "block"
-    And "Attach an image" "button" should exist in the "My chat" "block"
-    And "Attach a file" "button" should exist in the "My chat" "block"
+    And "Attach an image or file" "button" should exist in the "My chat" "block"
     And "Toggle emoji picker" "button" should exist in the "My chat" "block"
     And I should see "The chat server cannot be reached" in the "My chat" "block"
     And "Try again" "button" should exist in the "My chat" "block"
@@ -79,8 +78,40 @@ Feature: Course chat block states
       | block/matrixchat:upload | Prohibit   | student | Course       | C1        |
     When I am on the "C1" "Course" page logged in as "student1"
     Then "Write a message" "field" should exist in the "My chat" "block"
-    And "Attach an image" "button" should not exist in the "My chat" "block"
+    And "Attach an image or file" "button" should not exist in the "My chat" "block"
     And "Toggle emoji picker" "button" should exist in the "My chat" "block"
+
+  @javascript
+  Scenario: Participants switch the notifications about the course chat off and on
+    Given the Matrix communication provider is configured with a fake homeserver
+    And the following Matrix course rooms exist:
+      | course | roomid             | roomname    |
+      | C1     | !room1:example.org | Course chat |
+    And the following users have Matrix accounts:
+      | user     | matrixuserid          |
+      | student1 | @student1:example.org |
+    And I am on the "C1" "Course" page logged in as "student1"
+    When I click on "Notify me about new messages in this chat" "button" in the "My chat" "block"
+    Then I should see "Notifications about this chat are off."
+    And "button[data-action='toggle-notifications'][aria-pressed='false']" "css_element" should exist in the "My chat" "block"
+    And I reload the page
+    And "button[data-action='toggle-notifications'][aria-pressed='false']" "css_element" should exist in the "My chat" "block"
+    And I click on "Notify me about new messages in this chat" "button" in the "My chat" "block"
+    And I should see "You will be notified about new messages in this chat."
+    And "button[data-action='toggle-notifications'][aria-pressed='true']" "css_element" should exist in the "My chat" "block"
+
+  Scenario: The notification switch is hidden when the site sends no chat notifications
+    Given the Matrix communication provider is configured with a fake homeserver
+    And the following Matrix course rooms exist:
+      | course | roomid             | roomname    |
+      | C1     | !room1:example.org | Course chat |
+    And the following users have Matrix accounts:
+      | user     | matrixuserid          |
+      | student1 | @student1:example.org |
+    And the following config values are set as admin:
+      | notificationsenabled | 0 | block_matrixchat |
+    When I am on the "C1" "Course" page logged in as "student1"
+    Then "Notify me about new messages in this chat" "button" should not exist in the "My chat" "block"
 
   @javascript
   Scenario: The block title can be changed per instance

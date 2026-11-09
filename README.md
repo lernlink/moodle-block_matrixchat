@@ -19,9 +19,10 @@ Moodle talks to the homeserver on the user's behalf.
 - A **Synapse** homeserver. The block obtains per-user access tokens through
   the Synapse admin API (`POST /_synapse/admin/v1/users/{id}/login`), which
   other homeservers do not provide.
-- Course rooms must not be end-to-end encrypted (the core provider does not
-  encrypt them; check `encryption_enabled_by_default_for_room_type` on the
-  homeserver).
+- Course rooms must not be end-to-end encrypted. The core provider does not
+  encrypt them, but a homeserver setting
+  (`encryption_enabled_by_default_for_room_type`) can. The block detects an
+  encrypted room and shows a notice instead of the chat.
 
 ## Installation
 
@@ -30,7 +31,8 @@ Moodle talks to the homeserver on the user's behalf.
 2. Visit *Site administration > Notifications* or run
    `php admin/cli/upgrade.php`.
 3. Check *Site administration > Plugins > Blocks > Course chat (Matrix)* for
-   the poll interval, page size, maximum message length and token lifetime.
+   the poll interval, page size, maximum message length, the position of own
+   messages, upload limits, notifications and token lifetime.
 4. In a course that uses the Matrix provider, turn editing on and add the
    block "Course chat (Matrix)". One instance per course.
 
@@ -46,26 +48,30 @@ of the message area (default 520px in side regions, 70vh in content regions).
 | User may view but is not enrolled (e.g. site admin) | Note that the chat is for enrolled participants only. Room content is never shown. |
 | User enrolled but the provider has not created the Matrix account yet | "The chat is being set up. Please try again later." |
 | Homeserver unreachable | Error with a "Try again" button; polling backs off up to five minutes. |
+| The room is end-to-end encrypted | Notice that the room cannot be shown here; nothing is read or sent. |
 
-Participants can attach images and files (capability
-`block/matrixchat:upload`, size and type limits in the settings); images show
-as thumbnails that open in a lightbox, files as download links. An emoji
-picker sits next to the composer. Hovering (or focusing) a message shows
+All tools sit in the composer, as in Element: one attach button for images
+and files (capability `block/matrixchat:upload`, size and type limits in the
+settings) and an emoji picker. Images show as thumbnails that open in a
+lightbox, files as download links. Hovering (or focusing) a message shows
 actions: react with an emoji, reply with a quote, and delete own messages
-(capability `block/matrixchat:deleteown`). Reactions are shown as pills under
-the message; clicking your own removes it. On opening the chat an "Unread
-messages" line marks where you left off, and a read receipt is sent once the
-newest message is on screen.
+(capability `block/matrixchat:deleteown`). Course instructors can delete the
+messages of other participants too (capability `block/matrixchat:deleteany`,
+see "Moderation"). Reactions are shown as pills under the message; clicking
+your own removes it. On opening the chat an "Unread messages" line marks where
+you left off, and a read receipt is sent once the newest message is on screen.
 
 A scheduled task (every 10 minutes) notifies participants about new messages
 in course chats: one Moodle notification per course and run, never to the
-authors. Admins can switch it off in the plugin settings; users choose the
-channels under *Preferences > Notification preferences > New messages in a
-course chat*.
+authors. Admins can switch it off in the plugin settings. Every participant
+can turn the notifications of a single course chat off and on with the bell in
+the chat header, and chooses the channels (web, mobile app, e-mail) under
+*Preferences > Notification preferences > New messages in a course chat*.
 
-Messages of other participants show avatar and name; consecutive messages of
-the same sender within five minutes are grouped. Own messages have a muted
-background. Days are separated by a date line. Enter sends, Shift+Enter adds
+Every message shows the avatar and name of its sender, own messages included;
+consecutive messages of the same sender within five minutes are grouped. An
+admin setting places own messages on the right instead. Days are separated by
+a date line ("Today", "Yesterday", then the date). Enter sends, Shift+Enter adds
 a line break. Messages appear immediately while sending and can be retried
 when sending fails. New messages are polled every 10 seconds (configurable)
 while the tab is visible; if you have scrolled up, a "New messages" pill
@@ -92,9 +98,22 @@ branding and the Boost dark mode apply. All elements carry stable
 | `block/matrixchat:post` | student, teacher, editingteacher, manager |
 | `block/matrixchat:upload` | student, teacher, editingteacher, manager |
 | `block/matrixchat:deleteown` | student, teacher, editingteacher, manager |
+| `block/matrixchat:deleteany` | teacher, editingteacher, manager |
 
 Viewing additionally requires an active enrolment in the course; the
 capability alone (e.g. for site administrators) is not enough.
+
+## Moderation
+
+Users with `block/matrixchat:deleteany` see the delete action on every message
+and attachment, not only their own; reactions of others cannot be deleted.
+The deletion runs with the moderator's own Matrix account, so Matrix clients
+show who removed the message. The homeserver must allow it: the core Matrix
+provider gives users with `communication/matrix:moderator` (teachers, editing
+teachers and managers by default) a room power level of 51, enough for
+redactions. If a role has `deleteany` but not the Matrix moderator capability,
+the homeserver refuses and the user gets an explanatory error. Every deletion
+is logged with the event `\block_matrixchat\event\message_deleted`.
 
 ## Web services
 
@@ -106,7 +125,9 @@ resolved on the server from the course; cursors are opaque pagination tokens.
 - `block_matrixchat_send_message(courseid, body, txnid)`
 - `block_matrixchat_mark_read(courseid, eventid)`
 - `block_matrixchat_react(courseid, eventid, key, txnid)`
-- `block_matrixchat_redact_event(courseid, eventid, txnid)` (own events only)
+- `block_matrixchat_redact_event(courseid, eventid, txnid)` (own events, or
+  messages of others for moderators)
+- `block_matrixchat_set_notifications(courseid, enabled)`
 
 Two plain endpoints complement them: `upload.php` (multipart POST with
 sesskey, answers JSON like a web service) and `media.php` (streams an
@@ -118,7 +139,10 @@ it).
 Moodle stores no messages. Matrix is the source of truth; export and deletion
 of message content happen on the homeserver. The table
 `block_matrixchat_cursors` holds only the position up to which the
-notification task has read each course room. The block keeps only short-lived
+notification task has read each course room. Users who turn the notifications
+of a course chat off get the user preference `block_matrixchat_notify_<courseid>`;
+the privacy provider exports it, and deleting the course removes it. The block
+keeps only short-lived
 caches: encrypted per-user access tokens (application cache, lifetime from
 the setting), the joined member list of a room (five minutes), the
 homeserver upload limit and, per session, which attachments were verified.
@@ -145,6 +169,11 @@ restore do not include chat content.
   a generic content type and `nosniff`.
 - User tokens are encrypted with `\core\encryption` before caching and are
   requested with a limited `valid_until_ms`.
+- Deleting a message of somebody else needs `block/matrixchat:deleteany` in
+  Moodle and a sufficient power level in the Matrix room; the server checks
+  the sender of the event, the browser only decides which buttons to show.
+- An end-to-end encrypted room is refused before anything is read or sent, so
+  no plain text is ever posted into an encrypted room.
 
 ## Development
 
@@ -169,15 +198,10 @@ how the core provider behaves and how the local Synapse is set up;
 
 ## Not implemented
 
-- The "•••" menus of the design are rendered but disabled until their
-  content is defined.
-- Threads, editing messages, moderation (deleting other people's messages).
-- End-to-end encrypted rooms.
-
-## Open questions for the client
-
-See `SPEC.md` section 13. The architecture depends on Q10 (Synapse with admin
-API, no end-to-end encryption).
+- The "•••" menus of the design: hidden until their content is defined.
+- Threads and editing messages.
+- End-to-end encrypted rooms: detected and refused, not supported.
+- Group rooms: the block always shows the course room, also in group mode.
 
 ## License
 
