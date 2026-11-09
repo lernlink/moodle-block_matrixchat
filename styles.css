@@ -402,10 +402,6 @@
     border-radius: 50%;
 }
 
-.block_matrixchat-composerrow .block_matrixchat-expand {
-    width: 1.25rem;
-}
-
 .block_matrixchat-composerrow .block_matrixchat-composerbutton {
     color: var(--bs-secondary-color, var(--secondary, #6a737b));
 }
@@ -448,8 +444,8 @@
 .block_matrixchat-input {
     flex: 1 1 auto;
     min-width: 0;
-    max-height: 9rem;
-    padding: 0.375rem 0.25rem;
+    max-height: 12rem;
+    padding: 0.375rem 0.5rem;
     overflow-y: auto;
     scrollbar-width: thin;
     resize: none;
@@ -459,19 +455,6 @@
     background: transparent;
     border: 0;
     outline: 0;
-}
-
-.block_matrixchat-composer-expanded .block_matrixchat-input {
-    min-height: 10rem;
-    max-height: 20rem;
-}
-
-.block_matrixchat-expand .icon {
-    transition: transform 0.15s ease;
-}
-
-.block_matrixchat-expand[aria-expanded="true"] .icon {
-    transform: rotate(90deg);
 }
 
 /* Lightbox. */
@@ -525,10 +508,6 @@
         width: 2.25rem;
         height: 2.25rem;
         margin-bottom: 0;
-    }
-
-    .block_matrixchat-composerrow .block_matrixchat-expand {
-        width: 1.75rem;
     }
 }
 /* stylelint-enable csstree/validator */

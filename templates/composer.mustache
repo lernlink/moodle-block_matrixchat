@@ -17,8 +17,8 @@
 {{!
     @template block_matrixchat/composer
 
-    Message composer: one row with the expand toggle, the textarea, the emoji
-    and attach buttons and the send button. The textarea grows with its
+    Message composer: one row with the textarea, the emoji and attach buttons
+    and the send button. The textarea grows with its
     content; the buttons stay on its last line, as in Element.
 
     Context variables required for this template:
@@ -54,13 +54,6 @@
         </button>
     </div>
     <div class="block_matrixchat-composerrow">
-        <button type="button" class="btn btn-link block_matrixchat-composerbutton block_matrixchat-expand" data-action="toggle-expand"
-                aria-expanded="false" aria-controls="{{uniqid}}_input"
-                aria-label="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                data-label-expand="{{#str}} expandcomposer, block_matrixchat {{/str}}"
-                data-label-collapse="{{#str}} collapsecomposer, block_matrixchat {{/str}}">
-            {{#pix}} t/collapsed_empty, core {{/pix}}
-        </button>
         <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
         <textarea id="{{uniqid}}_input" class="block_matrixchat-input" data-region="input" rows="1"
                   maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>

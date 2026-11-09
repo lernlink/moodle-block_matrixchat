@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The message composer: input handling, send button state, expand toggle,
- * emoji picker and reply state.
+ * The message composer: input handling, send button state, emoji picker and
+ * reply state.
  *
  * Enter sends, Shift+Enter inserts a line break. The send button is disabled
  * while the input is empty or whitespace only. The input grows with its
@@ -33,16 +33,11 @@ import initialiseEmojiPicker from 'core/emoji/picker';
 const SELECTORS = {
     INPUT: '[data-region="input"]',
     SEND: '[data-action="send"]',
-    EXPAND: '[data-action="toggle-expand"]',
     EMOJI_CONTAINER: '[data-region="emoji-picker-container"]',
     EMOJI_TOGGLE: '[data-action="toggle-emoji-picker"]',
     REPLY_BAR: '[data-region="reply-bar"]',
     REPLY_LABEL: '[data-region="reply-label"]',
     CANCEL_REPLY: '[data-action="cancel-reply"]',
-};
-
-const CLASSES = {
-    EXPANDED: 'block_matrixchat-composer-expanded',
 };
 
 export default class Composer {
@@ -58,7 +53,6 @@ export default class Composer {
         this.root = root || form;
         this.input = form.querySelector(SELECTORS.INPUT);
         this.sendButton = form.querySelector(SELECTORS.SEND);
-        this.expandButton = form.querySelector(SELECTORS.EXPAND);
         this.emojiContainer = form.querySelector(SELECTORS.EMOJI_CONTAINER);
         this.replyBar = form.querySelector(SELECTORS.REPLY_BAR);
         this.replyLabel = form.querySelector(SELECTORS.REPLY_LABEL);
@@ -77,9 +71,6 @@ export default class Composer {
             this.autosize();
         });
         this.input.addEventListener('keydown', (event) => this.handleKeydown(event));
-        if (this.expandButton) {
-            this.expandButton.addEventListener('click', () => this.toggleExpand());
-        }
         if (this.emojiContainer) {
             document.addEventListener('click', (event) => this.handleDocumentClick(event));
             this.emojiContainer.addEventListener('keydown', (event) => {
@@ -155,20 +146,6 @@ export default class Composer {
         this.clearReply();
         this.input.focus();
         this.onSend(body, reply);
-    }
-
-    /**
-     * Toggle the expanded composer height.
-     */
-    toggleExpand() {
-        const expanded = this.form.classList.toggle(CLASSES.EXPANDED);
-        this.expandButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        this.expandButton.setAttribute(
-            'aria-label',
-            expanded ? this.expandButton.dataset.labelCollapse : this.expandButton.dataset.labelExpand
-        );
-        this.autosize();
-        this.input.focus();
     }
 
     /**

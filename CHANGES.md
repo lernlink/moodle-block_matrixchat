@@ -5,6 +5,9 @@
 - Composer in one row as in Element: input, emoji, attach and a round send
   button with a paper plane icon (the label stays available to screen
   readers). The input grows with the text; the buttons stay on its last line.
+- The "^" chevron that expanded the composer is removed: the input grows on its
+  own up to about eight lines. Strings `expandcomposer` and `collapsecomposer`
+  are removed.
 
 ## 0.4.0 (2026-11-09)
 
