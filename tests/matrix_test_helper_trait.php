@@ -135,13 +135,23 @@ trait matrix_test_helper_trait {
      * Responses for a user that is already joined to a room, in the order the chat asks for them.
      *
      * @param string $roomid The room id.
-     * @return Response[] Admin login and joined_rooms responses.
+     * @return Response[] Admin login, joined_rooms and room encryption (not encrypted) responses.
      */
     protected function session_responses(string $roomid): array {
         return [
             $this->json(200, ['access_token' => 'user-token']),
             $this->json(200, ['joined_rooms' => [$roomid]]),
+            $this->not_encrypted(),
         ];
+    }
+
+    /**
+     * Response of the room encryption check for a room without end-to-end encryption.
+     *
+     * @return Response
+     */
+    protected function not_encrypted(): Response {
+        return $this->json(404, ['errcode' => 'M_NOT_FOUND', 'error' => 'Event not found.']);
     }
 
     /**

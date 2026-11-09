@@ -127,6 +127,7 @@ final class course_chat_test extends \advanced_testcase {
         $this->mock_matrix([
             $this->json(200, ['access_token' => 'user-token']),
             $this->json(200, ['joined_rooms' => [self::ROOM_A, self::ROOM_B]]),
+            $this->not_encrypted(),
             $this->json(200, ['chunk' => [$this->text_event('$a', '@x:example.org', 'In A', 1700000000)],
                 'start' => 'sA', 'end' => 'eA']),
             $this->json(200, ['joined' => ['@student:example.org' => []]]),
@@ -142,7 +143,8 @@ final class course_chat_test extends \advanced_testcase {
         $this->assertSame(['name' => 'Room A', 'membercount' => 1], $chata->get_room_summary());
 
         $uris = $this->requested_uris();
-        $this->assertStringContainsString(rawurlencode(self::ROOM_A), $uris[2]);
+        $this->assertStringContainsString(rawurlencode(self::ROOM_A) . '/state/m.room.encryption', $uris[2]);
+        $this->assertStringContainsString(rawurlencode(self::ROOM_A) . '/messages', $uris[3]);
         foreach ($uris as $uri) {
             $this->assertStringNotContainsString(rawurlencode(self::ROOM_B), $uri);
         }
@@ -150,6 +152,7 @@ final class course_chat_test extends \advanced_testcase {
         // The same user in course B reaches room B only; the token is reused, membership is checked per room.
         $this->mock_matrix([
             $this->json(200, ['joined_rooms' => [self::ROOM_A, self::ROOM_B]]),
+            $this->not_encrypted(),
             $this->json(200, ['chunk' => [], 'start' => 'sB']),
             $this->json(200, ['joined' => []]),
         ]);
@@ -158,7 +161,7 @@ final class course_chat_test extends \advanced_testcase {
         $page = $chatb->fetch_history(null);
         $this->assertSame([], $page['messages']);
         $this->assertNull($page['before'], 'An empty page marks the start of the room');
-        $this->assertStringContainsString(rawurlencode(self::ROOM_B), $this->requested_uris()[1]);
+        $this->assertStringContainsString(rawurlencode(self::ROOM_B) . '/messages', $this->requested_uris()[2]);
         foreach ($this->requested_uris() as $uri) {
             $this->assertStringNotContainsString(rawurlencode(self::ROOM_A), $uri);
         }
@@ -180,6 +183,7 @@ final class course_chat_test extends \advanced_testcase {
             $this->json(200, ['access_token' => 'user-token']),
             $this->json(200, ['joined_rooms' => []]),
             $this->json(200, ['room_id' => self::ROOM_A]),
+            $this->not_encrypted(),
             $this->json(200, ['chunk' => [], 'start' => 's']),
             $this->json(200, ['joined' => []]),
             $this->json(200, ['chunk' => [], 'start' => 's']),
@@ -190,13 +194,14 @@ final class course_chat_test extends \advanced_testcase {
         $chat->fetch_history(null);
 
         $uris = $this->requested_uris();
-        $this->assertCount(6, $uris);
+        $this->assertCount(7, $uris);
         $this->assertStringEndsWith('/_matrix/client/v3/joined_rooms', $uris[1]);
         $this->assertStringEndsWith('/_matrix/client/v3/join/' . rawurlencode(self::ROOM_A), $uris[2]);
         $this->assertSame('POST', $this->history[2]['request']->getMethod());
-        $this->assertStringContainsString('/messages', $uris[3]);
-        $this->assertStringContainsString('/joined_members', $uris[4]);
-        $this->assertStringContainsString('/messages', $uris[5], 'The second page needs no membership check');
+        $this->assertStringEndsWith('/state/m.room.encryption/', $uris[3]);
+        $this->assertStringContainsString('/messages', $uris[4]);
+        $this->assertStringContainsString('/joined_members', $uris[5]);
+        $this->assertStringContainsString('/messages', $uris[6], 'The second page needs no membership check');
     }
 
     /**
@@ -237,6 +242,7 @@ final class course_chat_test extends \advanced_testcase {
         $this->mock_matrix([
             $this->json(200, ['access_token' => 'stale-token']),
             $this->json(200, ['joined_rooms' => [self::ROOM_A]]),
+            $this->not_encrypted(),
             $this->json(401, ['errcode' => 'M_UNKNOWN_TOKEN', 'error' => 'expired']),
             $this->json(200, ['access_token' => 'fresh-token']),
             $this->json(200, ['event_id' => '$sent']),
@@ -245,12 +251,12 @@ final class course_chat_test extends \advanced_testcase {
         $eventid = course_chat::for_course($course->id, $student)->send_text('Hello', 'txn1');
 
         $this->assertSame('$sent', $eventid);
-        $this->assertSame('Bearer stale-token', $this->history[2]['request']->getHeaderLine('Authorization'));
-        $this->assertSame('Bearer admin-token', $this->history[3]['request']->getHeaderLine('Authorization'));
-        $this->assertSame('Bearer fresh-token', $this->history[4]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer stale-token', $this->history[3]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer admin-token', $this->history[4]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer fresh-token', $this->history[5]['request']->getHeaderLine('Authorization'));
         $this->assertSame(
             ['msgtype' => 'm.text', 'body' => 'Hello'],
-            json_decode((string) $this->history[4]['request']->getBody(), true),
+            json_decode((string) $this->history[5]['request']->getBody(), true),
         );
     }
 
@@ -367,11 +373,11 @@ final class course_chat_test extends \advanced_testcase {
         $chat = course_chat::for_course($course->id, $student);
 
         $this->assertSame('$reply', $chat->send_text('Yes', 'txn1', '$question'));
-        $content = json_decode((string) $this->history[2]['request']->getBody(), true);
+        $content = json_decode((string) $this->history[3]['request']->getBody(), true);
         $this->assertSame(['m.in_reply_to' => ['event_id' => '$question']], $content['m.relates_to']);
 
         $this->assertSame('$reaction', $chat->react('$question', '👍', 'txn2'));
-        $request = $this->history[3]['request'];
+        $request = $this->history[4]['request'];
         $this->assertStringContainsString('/send/m.reaction/txn2', $request->getUri()->getPath());
         $this->assertSame(
             ['m.relates_to' => ['rel_type' => 'm.annotation', 'event_id' => '$question', 'key' => '👍']],
@@ -379,8 +385,8 @@ final class course_chat_test extends \advanced_testcase {
         );
 
         $this->assertSame('$redaction', $chat->redact('$own', 'txn3'));
-        $this->assertStringContainsString('/event/%24own', $this->history[4]['request']->getUri()->getPath());
-        $this->assertStringContainsString('/redact/%24own/txn3', $this->history[5]['request']->getUri()->getPath());
+        $this->assertStringContainsString('/event/%24own', $this->history[5]['request']->getUri()->getPath());
+        $this->assertStringContainsString('/redact/%24own/txn3', $this->history[6]['request']->getUri()->getPath());
 
         try {
             $chat->redact('$foreign', 'txn4');
@@ -388,7 +394,7 @@ final class course_chat_test extends \advanced_testcase {
         } catch (chat_exception $e) {
             $this->assertSame(chat_exception::NOTOWNEVENT, $e->errorcode);
         }
-        $this->assertCount(7, $this->history, 'No redaction request for a foreign event');
+        $this->assertCount(8, $this->history, 'No redaction request for a foreign event');
 
         foreach (['', str_repeat('x', 40), "<script>", "a\x00b"] as $bad) {
             try {
@@ -404,7 +410,7 @@ final class course_chat_test extends \advanced_testcase {
         } catch (chat_exception $e) {
             $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
         }
-        $this->assertCount(7, $this->history);
+        $this->assertCount(8, $this->history);
     }
 
     /**
@@ -435,8 +441,8 @@ final class course_chat_test extends \advanced_testcase {
 
         $sink = $this->redirectEvents();
         $this->assertSame('$redaction', $chat->redact('$msg', 'txn1'));
-        $this->assertStringContainsString('/redact/%24msg/txn1', $this->history[3]['request']->getUri()->getPath());
-        $this->assertSame('Bearer user-token', $this->history[3]['request']->getHeaderLine('Authorization'));
+        $this->assertStringContainsString('/redact/%24msg/txn1', $this->history[4]['request']->getUri()->getPath());
+        $this->assertSame('Bearer user-token', $this->history[4]['request']->getHeaderLine('Authorization'));
         $events = $sink->get_events();
         $sink->close();
         $this->assertCount(1, $events);
@@ -458,7 +464,7 @@ final class course_chat_test extends \advanced_testcase {
         } catch (chat_exception $e) {
             $this->assertSame(chat_exception::MODERATIONFORBIDDEN, $e->errorcode);
         }
-        $this->assertCount(7, $this->history);
+        $this->assertCount(8, $this->history);
 
         $this->assertFalse(course_chat::for_course($course->id, $student)->can_delete_any());
     }
@@ -492,9 +498,44 @@ final class course_chat_test extends \advanced_testcase {
         $this->assertSame([], $result['messages']);
         $this->assertSame('c2', $result['since'], 'Without an end token the cursor stays');
 
-        parse_str($this->history[2]['request']->getUri()->getQuery(), $query);
+        parse_str($this->history[3]['request']->getUri()->getQuery(), $query);
         $this->assertSame('f', $query['dir']);
         $this->assertSame('c1', $query['from']);
         $this->assertSame((string) course_chat::MAX_PAGE_SIZE, $query['limit']);
+    }
+
+    /**
+     * An end-to-end encrypted room is refused before any message is read or sent, on every call.
+     */
+    public function test_encrypted_room(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $encryption = ['algorithm' => 'm.megolm.v1.aes-sha2'];
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'user-token']),
+            $this->json(200, ['joined_rooms' => [self::ROOM_A]]),
+            $this->json(200, $encryption),
+            $this->json(200, ['joined_rooms' => [self::ROOM_A]]),
+            $this->json(200, $encryption),
+        ]);
+        $chat = course_chat::for_course($course->id, $student);
+
+        foreach (['fetch_history', 'send_text'] as $method) {
+            try {
+                $method === 'fetch_history' ? $chat->fetch_history(null) : $chat->send_text('Hello', 'txn1');
+                $this->fail('Expected exception');
+            } catch (chat_exception $e) {
+                $this->assertSame(chat_exception::ENCRYPTED, $e->errorcode);
+            }
+        }
+        $uris = $this->requested_uris();
+        $this->assertCount(5, $uris, 'Nothing is read or sent; the check is not cached');
+        $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/state/m.room.encryption/', $uris[2]);
     }
 }

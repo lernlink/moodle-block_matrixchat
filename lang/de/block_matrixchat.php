@@ -166,3 +166,5 @@ $string['notificationson'] = 'Sie werden über neue Nachrichten in diesem Chat b
 $string['notificationsoff'] = 'Benachrichtigungen für diesen Chat sind ausgeschaltet.';
 $string['privacy:metadata:preference:notify'] = 'Ob die Person die Benachrichtigungen über neue Nachrichten im Chat eines Kurses ausgeschaltet hat (eine Einstellung pro Kurs).';
 $string['privacy:preference:notify'] = 'Benachrichtigungen über den Chat des Kurses {$a}';
+$string['error:encrypted'] = 'Der Chatraum des Kurses ist Ende-zu-Ende-verschlüsselt.';
+$string['state:encrypted'] = 'Der Chatraum dieses Kurses ist Ende-zu-Ende-verschlüsselt und kann hier deshalb nicht angezeigt werden. Bitte nutzen Sie für diesen Raum eine Matrix-App wie Element. Von Moodle erstellte Räume sind nicht verschlüsselt; Administrator/innen finden Details in der Plugin-Dokumentation.';

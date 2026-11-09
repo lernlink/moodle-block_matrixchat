@@ -103,7 +103,7 @@ final class external_functions_test extends \advanced_testcase {
         $this->assertSame('older', $result['before']);
         $this->assertSame('newest', $result['since']);
         $this->assertSame('$old', $result['readmarker']);
-        $this->assertStringEndsWith('/account_data/m.fully_read', $this->history[4]['request']->getUri()->getPath());
+        $this->assertStringEndsWith('/account_data/m.fully_read', $this->history[5]['request']->getUri()->getPath());
         $this->assertSame(['name' => 'Course room', 'membercount' => 2], $result['room']);
         $this->assertTrue($result['canpost']);
         $this->assertCount(1, $result['messages']);
@@ -148,7 +148,7 @@ final class external_functions_test extends \advanced_testcase {
             redact_event::execute($course->id, '$sent', 'txnx'),
         );
         $this->assertSame('$x', $result['redactionid']);
-        $request = $this->history[7]['request'];
+        $request = $this->history[8]['request'];
         $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/read_markers', $request->getUri()->getPath());
         $this->assertSame(['m.fully_read' => '$sent', 'm.read' => '$sent'], json_decode((string) $request->getBody(), true));
 
@@ -187,7 +187,7 @@ final class external_functions_test extends \advanced_testcase {
             $this->json(404, ['errcode' => 'M_NOT_FOUND', 'error' => 'No read marker']),
         ]));
         get_messages::execute($courseb->id);
-        $this->assertStringContainsString(rawurlencode(self::ROOM_B), $this->requested_uris()[2]);
+        $this->assertStringContainsString(rawurlencode(self::ROOM_B) . '/messages', $this->requested_uris()[3]);
         foreach ($this->requested_uris() as $uri) {
             $this->assertStringNotContainsString(rawurlencode(self::ROOM_A), $uri);
         }

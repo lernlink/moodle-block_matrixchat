@@ -169,14 +169,14 @@ final class upload_manager_test extends \advanced_testcase {
         $manager = new upload_manager($chat);
 
         $this->assertSame('$img', $manager->send($this->fake_upload('Foto <1>.png', $this->png()), 'txn1'));
-        $upload = $this->history[3]['request'];
+        $upload = $this->history[4]['request'];
         $this->assertSame('POST', $upload->getMethod());
         $this->assertSame('/_matrix/media/v3/upload', $upload->getUri()->getPath());
         $this->assertSame('image/png', $upload->getHeaderLine('Content-Type'));
         $this->assertSame('Bearer user-token', $upload->getHeaderLine('Authorization'));
         parse_str($upload->getUri()->getQuery(), $query);
         $this->assertSame('Foto 1.png', $query['filename']);
-        $send = $this->history[4]['request'];
+        $send = $this->history[5]['request'];
         $this->assertStringEndsWith('/send/m.room.message/txn1', $send->getUri()->getPath());
         $content = json_decode((string) $send->getBody(), true);
         $this->assertSame('m.image', $content['msgtype']);
@@ -185,15 +185,15 @@ final class upload_manager_test extends \advanced_testcase {
         $this->assertSame(['mimetype' => 'image/png', 'size' => strlen($this->png()), 'w' => 4, 'h' => 3], $content['info']);
 
         $this->assertSame('$txt', $manager->send($this->fake_upload('readme.txt', 'hello'), 'txn2'));
-        $content = json_decode((string) $this->history[6]['request']->getBody(), true);
+        $content = json_decode((string) $this->history[7]['request']->getBody(), true);
         $this->assertSame('m.file', $content['msgtype']);
         $this->assertSame('text/plain', $content['info']['mimetype']);
         $this->assertArrayNotHasKey('w', $content['info']);
 
         // A file named like an image but without image content is sent as a generic file.
         $this->assertSame('$fake', $manager->send($this->fake_upload('fake.png', 'not an image'), 'txn3'));
-        $this->assertSame('application/octet-stream', $this->history[7]['request']->getHeaderLine('Content-Type'));
-        $content = json_decode((string) $this->history[8]['request']->getBody(), true);
+        $this->assertSame('application/octet-stream', $this->history[8]['request']->getHeaderLine('Content-Type'));
+        $content = json_decode((string) $this->history[9]['request']->getBody(), true);
         $this->assertSame('m.file', $content['msgtype']);
     }
 

@@ -122,11 +122,11 @@ final class media_manager_test extends \advanced_testcase {
 
         $content = $manager->verify('$img', 'matrix.example.org', 'cat');
         $this->assertSame('m.image', $content['msgtype']);
-        $this->assertStringContainsString('/rooms/' . rawurlencode(self::ROOM) . '/event/%24img', $this->requested_uris()[2]);
+        $this->assertStringContainsString('/rooms/' . rawurlencode(self::ROOM) . '/event/%24img', $this->requested_uris()[3]);
 
         // Verified once per session: no second request for the same media.
         $manager->verify('$img', 'matrix.example.org', 'cat');
-        $this->assertCount(3, $this->history);
+        $this->assertCount(4, $this->history);
 
         // Same event, other media: refused.
         try {
@@ -178,7 +178,7 @@ final class media_manager_test extends \advanced_testcase {
 
         $response = $chat->download_media('matrix.example.org', 'cat', true);
         $this->assertSame('PNGDATA', (string) $response->getBody());
-        $uri = $this->history[2]['request']->getUri();
+        $uri = $this->history[3]['request']->getUri();
         $this->assertSame('/_matrix/client/v1/media/thumbnail/matrix.example.org/cat', $uri->getPath());
         parse_str($uri->getQuery(), $query);
         $this->assertSame((string) media_manager::THUMB_WIDTH, $query['width']);
@@ -188,11 +188,11 @@ final class media_manager_test extends \advanced_testcase {
         $this->assertSame('LEGACY', (string) $response->getBody());
         $this->assertSame(
             '/_matrix/client/v1/media/download/matrix.example.org/cat',
-            $this->history[3]['request']->getUri()->getPath(),
+            $this->history[4]['request']->getUri()->getPath(),
         );
         $this->assertSame(
             '/_matrix/media/v3/download/matrix.example.org/cat',
-            $this->history[4]['request']->getUri()->getPath(),
+            $this->history[5]['request']->getUri()->getPath(),
         );
 
         $this->expectException(matrix_api_exception::class);

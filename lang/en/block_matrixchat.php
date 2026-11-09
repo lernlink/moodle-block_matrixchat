@@ -166,3 +166,5 @@ $string['notificationson'] = 'You will be notified about new messages in this ch
 $string['notificationsoff'] = 'Notifications about this chat are off.';
 $string['privacy:metadata:preference:notify'] = 'Whether the user turned the notifications about new messages in the chat of a course off (one preference per course).';
 $string['privacy:preference:notify'] = 'Notifications about the chat of the course {$a}';
+$string['error:encrypted'] = 'The course chat room is end-to-end encrypted.';
+$string['state:encrypted'] = 'The chat room of this course is end-to-end encrypted, so it cannot be shown here. Please use a Matrix app such as Element for this room. Rooms created by Moodle are not encrypted; administrators can find details in the plugin documentation.';

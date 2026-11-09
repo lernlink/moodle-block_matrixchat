@@ -61,6 +61,8 @@ class chat_exception extends \moodle_exception {
     public const INVALIDREACTION = 'error:invalidreaction';
     /** @var string The homeserver refused a moderation action (missing Matrix power level). */
     public const MODERATIONFORBIDDEN = 'error:moderationforbidden';
+    /** @var string The room is end-to-end encrypted; the server-side proxy cannot read or write it. */
+    public const ENCRYPTED = 'error:encrypted';
 
     /**
      * Constructor.

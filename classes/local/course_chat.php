@@ -666,12 +666,13 @@ class course_chat {
     }
 
     /**
-     * Make sure the user has joined the room, accepting a pending invitation.
+     * Make sure the user has joined the room, accepting a pending invitation, and that the room is not
+     * end-to-end encrypted.
      *
      * The result is cached in the session for a few minutes.
      *
      * @param string $token The user's access token.
-     * @throws chat_exception When the user is neither joined nor invited.
+     * @throws chat_exception When the user is neither joined nor invited, or the room is encrypted.
      */
     protected function ensure_membership(string $token): void {
         $room = $this->get_room();
@@ -689,11 +690,17 @@ class course_chat {
                 // Membership changed: drop the cached member list.
                 \cache::make('block_matrixchat', 'roommembers')->delete($key);
             }
+            $encrypted = $client->is_room_encrypted($token, $room->roomid);
         } catch (matrix_api_exception $e) {
             if ($e->is_forbidden()) {
                 throw new chat_exception(chat_exception::NOTMEMBER, null, $e->debuginfo);
             }
             throw $e;
+        }
+        if ($encrypted) {
+            // Moodle cannot decrypt the history, and posting would put plain text into an encrypted room.
+            // Not cached: the check is repeated, which costs nothing as the chat is unusable anyway.
+            throw new chat_exception(chat_exception::ENCRYPTED);
         }
         $cache->set($key, true);
     }

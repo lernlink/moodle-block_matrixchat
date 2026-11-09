@@ -67,6 +67,15 @@ class matrix_api_exception extends chat_exception {
     }
 
     /**
+     * Whether the requested resource (e.g. a state event) does not exist.
+     *
+     * @return bool
+     */
+    public function is_not_found(): bool {
+        return $this->httpstatus === 404 || $this->errcode === matrix_client::ERRCODE_NOT_FOUND;
+    }
+
+    /**
      * Whether the server refused the action for this user.
      *
      * @return bool

@@ -43,6 +43,8 @@ class matrix_client {
     public const ERRCODE_FORBIDDEN = 'M_FORBIDDEN';
     /** @var string Matrix error code returned for endpoints the server does not know. */
     public const ERRCODE_UNRECOGNIZED = 'M_UNRECOGNIZED';
+    /** @var string Matrix error code returned for resources that do not exist. */
+    public const ERRCODE_NOT_FOUND = 'M_NOT_FOUND';
     /** @var int Seconds to wait for a media download or upload. */
     public const DOWNLOAD_TIMEOUT = 60;
 
@@ -281,6 +283,32 @@ class matrix_client {
             ];
         }
         return $members;
+    }
+
+    /**
+     * Whether end-to-end encryption is enabled in a room (an m.room.encryption state event exists).
+     *
+     * Encryption cannot be turned off again once it is on.
+     *
+     * @param string $token User access token.
+     * @param string $roomid The room id.
+     * @return bool
+     * @throws chat_exception
+     */
+    public function is_room_encrypted(string $token, string $roomid): bool {
+        try {
+            $this->request(
+                'GET',
+                '/_matrix/client/v3/rooms/' . rawurlencode($roomid) . '/state/m.room.encryption/',
+                $token,
+            );
+        } catch (matrix_api_exception $e) {
+            if ($e->is_not_found()) {
+                return false;
+            }
+            throw $e;
+        }
+        return true;
     }
 
     /**

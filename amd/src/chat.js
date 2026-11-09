@@ -74,6 +74,7 @@ const PERMANENT_ERRORS = {
     'error:notmember': {state: 'noaccess', type: 'warning'},
     'error:nomatrixuser': {state: 'settingup', type: 'info'},
     'error:tokenfailed': {state: 'settingup', type: 'info'},
+    'error:encrypted': {state: 'encrypted', type: 'warning'},
 };
 
 class Chat {
