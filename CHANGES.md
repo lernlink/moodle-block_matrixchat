@@ -36,6 +36,9 @@ keyboard.
 - A long sender name no longer breaks the time into pieces; times and reaction
   counts use digits of equal width; a picture that is not square is cropped,
   not squeezed.
+- README: group mode is a requirement, not a feature (Moodle 4.5 empties the
+  course room in group mode); how a course gets its room, also after a course
+  copy; what arrives from other Matrix clients; rate limit recommendation.
 
 ## 0.5.0 (2026-11-09), release candidate for the client test
 

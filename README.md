@@ -24,6 +24,15 @@ Moodle talks to the homeserver on the user's behalf.
   encrypt them, but a homeserver setting
   (`encryption_enabled_by_default_for_room_type`) can. The block detects an
   encrypted room and shows a notice instead of the chat.
+- Courses in group mode "No groups". With "Separate groups" or "Visible
+  groups" at course level, Moodle 4.5 creates one room per group and removes
+  all participants from the course room, so the block has no chat to show
+  (participants get a "not a member of the room" error). Groups used only
+  inside single activities are not affected.
+- Recommended: exempt the Matrix admin account that Moodle uses from the
+  homeserver's rate limits (Synapse admin API `override_ratelimit`). Moodle
+  invites all participants of a course with this account, which can exceed
+  the default limits when many users are enrolled at once.
 
 ## Installation
 
@@ -39,6 +48,20 @@ Moodle talks to the homeserver on the user's behalf.
 
 Per instance you can set the block title (default "My chat") and the height
 of the message area (default 520px in side regions, 70vh in content regions).
+
+### Giving a course a chat room
+
+The room comes from Moodle core, not from this block. In the course open
+*More > Communication*, choose the provider "Matrix" and save. Moodle's cron
+then creates the room and, for every enrolled user, a Matrix account named
+after the Moodle username; this takes one or two cron runs. Users without an
+e-mail address get no account. To make Matrix the preselected provider of new
+courses, set it under *Site administration > Courses > Course default
+settings*.
+
+Course backup, restore and copy (course templates) carry the block along but
+not the communication setting: switch on the room in every new course. Until
+then the block is hidden from participants.
 
 ## What users see
 
@@ -63,7 +86,7 @@ images of the loaded history; Escape or a click beside the image closes it and
 returns the focus to the image in the chat. Ctrl/Cmd+click opens the original
 in a new tab as before.
 
-Hovering (or focusing) a message shows
+Hovering (or focusing) a message shows a small bar above its text with the
 actions: react with an emoji, reply with a quote, and delete own messages
 (capability `block/matrixchat:deleteown`). Course instructors can delete the
 messages of other participants too (capability `block/matrixchat:deleteany`,
@@ -86,6 +109,17 @@ a line break. Messages appear immediately while sending and can be retried
 when sending fails. New messages are polled every 10 seconds (configurable)
 while the tab is visible; if you have scrolled up, a "New messages" pill
 appears instead of jumping.
+
+## Other Matrix clients
+
+Participants who also use a Matrix app (Element, Element X, FluffyChat) with
+the same account see the course rooms there, and what they write in the app
+appears in the block: text, images, files, replies, reactions, deletions and
+edited messages (the block shows the edited text; editing in the block itself
+is not available). Audio and video arrive as files to download. Stickers and
+polls are not shown; other message types show as "[Unsupported message type]".
+Someone who leaves the course room in an app loses the chat in Moodle until
+Moodle invites them again.
 
 ## Layout and theming
 
@@ -211,7 +245,8 @@ how the core provider behaves and how the local Synapse is set up;
 - The "•••" menus of the design: hidden until their content is defined.
 - Threads and editing messages.
 - End-to-end encrypted rooms: detected and refused, not supported.
-- Group rooms: the block always shows the course room, also in group mode.
+- Group rooms: not supported. The block needs the course room, which exists
+  only without group mode (see "Requirements").
 
 ## License
 
