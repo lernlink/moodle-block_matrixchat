@@ -172,7 +172,7 @@ class Chat {
         } else if (target.closest(SELECTORS.RETRY_SEND) && eventId) {
             this.retry(eventId);
         } else if (target.closest(SELECTORS.NEW_MESSAGES)) {
-            this.list.scrollToBottom();
+            this.list.scrollToBottom(true);
             this.hideNewMessages();
         } else if (target.closest(SELECTORS.EMOJI_TOGGLE) && this.composer) {
             this.composer.toggleEmojiPicker();
@@ -644,7 +644,7 @@ class Chat {
         if (!element) {
             return;
         }
-        this.list.scrollTo(element);
+        this.list.scrollTo(element, true);
         this.list.highlight(element);
         element.focus({preventScroll: true});
     }

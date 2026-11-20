@@ -91,19 +91,40 @@ export default class MessageList {
     }
 
     /**
-     * Scroll to the newest message.
+     * Set the scroll position of the log.
+     *
+     * Scrolling done by the chat itself (first load, a new message, older messages loaded) is instant.
+     * Only a jump the user asked for is smooth, and not with reduced motion.
+     *
+     * @param {number} top
+     * @param {boolean} smooth
      */
-    scrollToBottom() {
-        this.log.scrollTop = this.log.scrollHeight;
+    setScroll(top, smooth = false) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (smooth && !reduced && typeof this.log.scrollTo === 'function') {
+            this.log.scrollTo({top, behavior: 'smooth'});
+        } else {
+            this.log.scrollTop = top;
+        }
+    }
+
+    /**
+     * Scroll to the newest message.
+     *
+     * @param {boolean} smooth Whether to scroll smoothly (a jump the user asked for).
+     */
+    scrollToBottom(smooth = false) {
+        this.setScroll(this.log.scrollHeight, smooth);
     }
 
     /**
      * Scroll so that an element inside the log is at the top of the visible area.
      *
      * @param {HTMLElement} element
+     * @param {boolean} smooth Whether to scroll smoothly (a jump the user asked for).
      */
-    scrollTo(element) {
-        this.log.scrollTop = Math.max(0, element.offsetTop - this.log.offsetTop - 8);
+    scrollTo(element, smooth = false) {
+        this.setScroll(Math.max(0, element.offsetTop - this.log.offsetTop - 8), smooth);
     }
 
     /**

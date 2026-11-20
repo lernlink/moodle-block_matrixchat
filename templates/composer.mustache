@@ -55,7 +55,7 @@
     </div>
     <div class="block_matrixchat-composerrow">
         <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
-        <textarea id="{{uniqid}}_input" class="block_matrixchat-input" data-region="input" rows="1"
+        <textarea id="{{uniqid}}_input" class="block_matrixchat-input" data-region="input" rows="1" enterkeyhint="send"
                   maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
         {{#emojienabled}}
             <button type="button" class="btn btn-link block_matrixchat-composerbutton" data-action="toggle-emoji-picker" aria-expanded="false"

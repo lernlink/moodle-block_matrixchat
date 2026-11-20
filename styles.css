@@ -20,6 +20,10 @@
     --block_matrixchat-accent: var(--bs-primary, var(--primary, #0f6cbf));
     /* Translucent overlay: darkens in the light theme, lightens in the Boost dark mode. */
     --block_matrixchat-hover-bg: rgba(var(--bs-emphasis-color-rgb, 0, 0, 0), 0.05);
+    /* Grey of the icon buttons. Not --secondary: in Boost for Moodle 4.5 that is a pale grey with too little contrast. */
+    --block_matrixchat-icon: var(--bs-secondary-color, var(--gray, #6a737b));
+    /* Strong ease-out: motion starts at once and settles softly. */
+    --block_matrixchat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--block_matrixchat-border);
@@ -62,7 +66,7 @@
 }
 
 .block_matrixchat-notifytoggle[aria-pressed="false"] {
-    color: var(--bs-secondary-color, var(--secondary, #6a737b));
+    color: var(--block_matrixchat-icon);
 }
 
 /* Message log. */
@@ -71,7 +75,6 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding: 0.5rem 0;
-    scroll-behavior: smooth;
 }
 
 .block_matrixchat-log:focus-visible {
@@ -125,6 +128,11 @@
     background: var(--block_matrixchat-muted-bg);
 }
 
+/* A picture that is not square is cropped, not squeezed. */
+.block_matrixchat-avatar img {
+    object-fit: cover;
+}
+
 .block_matrixchat-avatar-fallback .icon {
     margin: 0;
 }
@@ -143,6 +151,17 @@
     gap: 0.5rem;
     align-items: baseline;
     margin-bottom: 0.125rem;
+}
+
+.block_matrixchat-sendername {
+    min-width: 0;
+}
+
+/* A long name wraps; the time stays in one piece. */
+.block_matrixchat-time {
+    flex: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 /* The body is a rounded band that keeps the text in place (padding cancels the negative margin). */
@@ -293,31 +312,85 @@
 .block_matrixchat-reactioncount {
     font-size: 0.75em;
     margin-left: 0.125rem;
+    font-variant-numeric: tabular-nums;
 }
 
 /* Message actions appear on hover or keyboard focus. */
+/* The parts of a message are rows of a grid, so the action bar can be tied to the row of the text
+   while it stays last in the reading and tab order. */
 .block_matrixchat-bubble {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
+.block_matrixchat-meta {
+    grid-row: 1;
+}
+
+.block_matrixchat-quote {
+    grid-row: 2;
+}
+
+.block_matrixchat-body {
+    grid-row: 3;
+}
+
+.block_matrixchat-reactions {
+    grid-row: 4;
+}
+
+.block_matrixchat-status {
+    grid-row: 6;
+}
+
+/* The bar sits directly above the text at its right end, as in Element, and does not cover the text:
+   beside the sender's name on the first message of a group, over the end of the previous message otherwise.
+   Its containing block is the row of the text. It overlaps the highlighted band by a few pixels, so the
+   pointer reaches it without leaving the message. */
 .block_matrixchat-actions {
     position: absolute;
-    top: -0.375rem;
+    grid-row: 3;
+    grid-column: 1;
     right: 0;
+    bottom: calc(100% - 0.125rem);
+    z-index: 1;
     display: none;
     gap: 0.125rem;
-    padding: 0.125rem 0.375rem;
+    padding: 0.125rem;
     background: var(--bs-body-bg, #fff);
     border: 1px solid var(--block_matrixchat-border);
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Same size and grey as the composer buttons. */
+.block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    border-radius: 0.375rem;
+    color: var(--block_matrixchat-icon);
+}
+
+.block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton:active,
+.block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton:focus-visible {
+    color: var(--bs-emphasis-color, inherit);
+    background: var(--block_matrixchat-hover-bg);
+}
+
+.block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:active,
+.block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:focus-visible {
+    color: var(--bs-danger, var(--danger, #ca3120));
 }
 
 .block_matrixchat-actions .icon {
     margin: 0;
 }
 
-.block_matrixchat-message:hover .block_matrixchat-actions,
 .block_matrixchat-message:focus-within .block_matrixchat-actions {
     display: flex;
 }
@@ -327,16 +400,33 @@
     background: var(--block_matrixchat-hover-bg);
 }
 
-@media (hover: hover) {
+/* A touch screen reports a hover after every tap, so hover styles are for a mouse only. */
+@media (hover: hover) and (pointer: fine) {
+    .block_matrixchat-message:hover .block_matrixchat-actions {
+        display: flex;
+    }
+
     .block_matrixchat-message:hover .block_matrixchat-body {
         background: var(--block_matrixchat-hover-bg);
     }
+
+    .block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton:hover {
+        color: var(--bs-emphasis-color, inherit);
+        background: var(--block_matrixchat-hover-bg);
+    }
+
+    .block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:hover {
+        color: var(--bs-danger, var(--danger, #ca3120));
+    }
 }
 
-@media (hover: none) {
+/* Without a mouse the actions are always shown below the message. */
+@media (hover: none), (pointer: coarse) {
     .block_matrixchat-actions {
         position: static;
+        grid-row: 5;
         display: flex;
+        padding: 0;
         border: 0;
         box-shadow: none;
         background: transparent;
@@ -349,9 +439,7 @@
 }
 
 .block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-bubble {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    justify-items: end;
 }
 
 .block_matrixchat-ownright .block_matrixchat-message-own .block_matrixchat-quote {
@@ -403,13 +491,20 @@
 }
 
 .block_matrixchat-composerrow .block_matrixchat-composerbutton {
-    color: var(--bs-secondary-color, var(--secondary, #6a737b));
+    color: var(--block_matrixchat-icon);
 }
 
-.block_matrixchat-composerrow .block_matrixchat-composerbutton:hover,
+.block_matrixchat-composerrow .block_matrixchat-composerbutton:active,
 .block_matrixchat-composerrow .block_matrixchat-composerbutton:focus-visible {
     color: var(--bs-emphasis-color, inherit);
     background: var(--block_matrixchat-hover-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .block_matrixchat-composerrow .block_matrixchat-composerbutton:hover {
+        color: var(--bs-emphasis-color, inherit);
+        background: var(--block_matrixchat-hover-bg);
+    }
 }
 
 .block_matrixchat-composerbutton .icon,
@@ -457,6 +552,64 @@
     outline: 0;
 }
 
+/* Controls answer the press at once, on a mouse and on a touch screen: they shrink a little while held.
+   No double-tap delay, no grey tap flash and no text selection on a long press. */
+.block_matrixchat-chat .block_matrixchat-composerbutton,
+.block_matrixchat-chat .block_matrixchat-send,
+.block_matrixchat-chat .block_matrixchat-notifytoggle,
+.block_matrixchat-chat .block_matrixchat-reaction,
+.block_matrixchat-chat .block_matrixchat-newmessages,
+.block_matrixchat-chat .block_matrixchat-actions .btn,
+.block_matrixchat-viewer-button {
+    touch-action: manipulation;
+    -webkit-user-select: none; /* Safari. */
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        transform 0.16s var(--block_matrixchat-ease-out),
+        color 0.15s ease,
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.block_matrixchat-chat .block_matrixchat-composerbutton:active,
+.block_matrixchat-chat .block_matrixchat-send:active:not(:disabled),
+.block_matrixchat-chat .block_matrixchat-notifytoggle:active,
+.block_matrixchat-chat .block_matrixchat-actions .btn:active,
+.block_matrixchat-viewer-button:active {
+    transform: scale(0.95);
+}
+
+.block_matrixchat-chat .block_matrixchat-reaction:active:not(:disabled) {
+    transform: scale(0.97);
+    background: var(--block_matrixchat-muted-bg);
+}
+
+.block_matrixchat-chat .block_matrixchat-newmessages:active {
+    transform: translateX(-50%) scale(0.97);
+}
+
+@media (pointer: coarse) {
+    /* iOS zooms the page when a focused input has text smaller than 16px. */
+    .block_matrixchat-input {
+        font-size: 1rem;
+    }
+
+    /* The round buttons stay compact; the area that takes the tap is 44px high. */
+    .block_matrixchat-composerrow .block_matrixchat-composerbutton,
+    .block_matrixchat-composerrow .block_matrixchat-send {
+        position: relative;
+    }
+
+    .block_matrixchat-composerrow .block_matrixchat-composerbutton::before,
+    .block_matrixchat-composerrow .block_matrixchat-send::before {
+        content: "";
+        position: absolute;
+        inset: -0.4375rem -0.0625rem;
+    }
+}
+
 /* Image viewer: full screen and dark in light and dark mode, like every photo viewer. */
 html.block_matrixchat-viewer-open {
     overflow: hidden;
@@ -467,6 +620,7 @@ html.block_matrixchat-viewer-open {
     --block_matrixchat-viewer-shade: rgba(0, 0, 0, 0.92);
     --block_matrixchat-viewer-button-bg: rgba(255, 255, 255, 0.12);
     --block_matrixchat-viewer-button-hover: rgba(255, 255, 255, 0.24);
+    --block_matrixchat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     position: fixed;
     inset: 0;
     width: 100%;
@@ -577,10 +731,22 @@ html.block_matrixchat-viewer-open {
     cursor: pointer;
 }
 
-.block_matrixchat-viewer-button:hover,
+.block_matrixchat-viewer-button:active,
 .block_matrixchat-viewer-button:focus-visible {
     color: inherit;
     background: var(--block_matrixchat-viewer-button-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .block_matrixchat-viewer-button:hover {
+        color: inherit;
+        background: var(--block_matrixchat-viewer-button-hover);
+    }
+}
+
+/* Links keep their colour on a touch screen, where the theme's hover colour would stick. */
+.block_matrixchat-viewer-button:hover {
+    color: inherit;
 }
 
 .block_matrixchat-viewer-button:focus-visible {
@@ -741,6 +907,42 @@ html.block_matrixchat-viewer-open {
     right: 0.5rem;
     z-index: 1030;
     max-width: calc(100% - 1rem);
+    /* It grows out of the corner next to the emoji button. */
+    transform-origin: bottom right;
+    animation: block_matrixchat-pop 0.15s var(--block_matrixchat-ease-out);
+}
+
+@keyframes block_matrixchat-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@keyframes block_matrixchat-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Reduced motion keeps the fade and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+    .block_matrixchat-emojipicker {
+        animation-name: block_matrixchat-fade;
+    }
+
+    .block_matrixchat-chat .block_matrixchat-composerbutton:active,
+    .block_matrixchat-chat .block_matrixchat-send:active:not(:disabled),
+    .block_matrixchat-chat .block_matrixchat-notifytoggle:active,
+    .block_matrixchat-chat .block_matrixchat-actions .btn:active,
+    .block_matrixchat-chat .block_matrixchat-reaction:active:not(:disabled),
+    .block_matrixchat-viewer-button:active {
+        transform: none;
+    }
+
+    .block_matrixchat-chat .block_matrixchat-newmessages:active {
+        transform: translateX(-50%);
+    }
 }
 
 .block_matrixchat-emojipicker .emoji-picker {

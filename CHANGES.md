@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.5.1 (2026-11-20), interaction polish
+
+No new features; the chat responds better to the mouse, the finger and the
+keyboard.
+
+- Buttons give feedback while pressed (they shrink slightly): composer, send,
+  reactions, message actions, notification bell, "New messages" and the image
+  viewer.
+- Hover styles apply only where a mouse hovers. On touch screens a tap no
+  longer leaves a button or a message highlighted; the message actions are
+  always shown there, also on touch devices that report a hover.
+- Touch: no double-tap delay and no grey tap flash on the chat's buttons, a
+  long press does not select their label, the tap area of the composer buttons
+  is 44px high, and the keyboard's return key reads "send".
+- The input uses 16px text on touch devices, so iOS no longer zooms the page
+  when the input gets the focus.
+- The chat no longer scrolls smoothly on its own (first load, a new message,
+  older messages loaded): it is at the right position at once. "New messages"
+  and a click on a quote still scroll smoothly, not with reduced motion.
+- Image viewer: all animations ease out (closing used to start slowly), the
+  viewer closes faster than it opens, arrow keys switch images without
+  animation, a quick short flick counts as a swipe, a second finger (pinch)
+  no longer triggers a swipe. With reduced motion the viewer fades instead of
+  showing no transition at all.
+- The emoji picker fades in from the corner next to the emoji button.
+- The message actions (react, reply, delete) appear directly above the text of
+  the message at its right end, as in Element, and no longer cover the text:
+  beside the sender's name on the first message of a group, over the end of
+  the previous message otherwise. Their buttons have the size of the composer
+  buttons.
+- The icon buttons (composer, message actions, muted bell) use a darker grey.
+  In Boost for Moodle 4.5 they took the pale `--secondary` grey, which had too
+  little contrast. Delete turns red on hover and focus only.
+- A long sender name no longer breaks the time into pieces; times and reaction
+  counts use digits of equal width; a picture that is not square is cropped,
+  not squeezed.
+
 ## 0.5.0 (2026-11-09), release candidate for the client test
 
 - Maturity RC. Supported: Moodle 4.5 LTS only (branch `MOODLE_405_STABLE`);

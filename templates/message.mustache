@@ -118,16 +118,16 @@
         <div class="block_matrixchat-reactions" data-region="reactions"></div>
         {{#showactions}}
             <div class="block_matrixchat-actions" data-region="actions">
-                <button type="button" class="btn btn-link btn-sm p-1" data-action="react"
+                <button type="button" class="btn btn-link block_matrixchat-actionbutton" data-action="react"
                         aria-label="{{#str}} addreaction, block_matrixchat {{/str}}" title="{{#str}} addreaction, block_matrixchat {{/str}}">
                     {{#pix}} e/emoticons, core {{/pix}}
                 </button>
-                <button type="button" class="btn btn-link btn-sm p-1" data-action="reply"
+                <button type="button" class="btn btn-link block_matrixchat-actionbutton" data-action="reply"
                         aria-label="{{#str}} reply, block_matrixchat {{/str}}" title="{{#str}} reply, block_matrixchat {{/str}}">
                     <i class="icon fa fa-reply fa-fw" aria-hidden="true"></i>
                 </button>
                 {{#candelete}}
-                    <button type="button" class="btn btn-link btn-sm p-1 text-danger" data-action="delete"
+                    <button type="button" class="btn btn-link block_matrixchat-actionbutton block_matrixchat-actionbutton-danger" data-action="delete"
                             aria-label="{{#str}} deletemessage, block_matrixchat {{/str}}" title="{{#str}} deletemessage, block_matrixchat {{/str}}">
                         {{#pix}} t/delete, core {{/pix}}
                     </button>

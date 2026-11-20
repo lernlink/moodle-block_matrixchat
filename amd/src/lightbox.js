@@ -22,6 +22,10 @@
  * through the images of the loaded history, oldest first. On close the focus
  * returns to the image in the chat.
  *
+ * Motion: everything eases out (it starts at once), opening is a little slower
+ * than closing, arrow keys switch without animation, and with reduced motion
+ * only the fades remain.
+ *
  * @module     block_matrixchat/lightbox
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -48,10 +52,15 @@ const CLASSES = {
     PAGE_OPEN: 'block_matrixchat-viewer-open',
 };
 
-/** Milliseconds of the open, close and step animations. */
-const DURATION = 220;
+/** Strong ease-out. Never ease-in: it delays the start, which is the moment the user watches. */
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** Milliseconds of the animations: the viewer leaves faster than it arrives. */
+const DURATION = {OPEN: 280, CLOSE: 200, STEP: 200};
 /** Horizontal distance in pixels that counts as a swipe. */
 const SWIPE_DISTANCE = 50;
+/** A quick flick is enough: a shorter distance (pixels) at this speed (pixels per millisecond). */
+const FLICK_DISTANCE = 20;
+const FLICK_VELOCITY = 0.3;
 /** Empty image source. */
 const BLANK = 'data:,';
 
@@ -204,37 +213,45 @@ export default class Lightbox {
         }
         const forward = document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
         const backward = document.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+        // No animation for the keyboard: it would only slow down paging through the images.
         if (event.key === forward) {
             event.preventDefault();
-            this.step(1);
+            this.step(1, false);
         } else if (event.key === backward) {
             event.preventDefault();
-            this.step(-1);
+            this.step(-1, false);
         }
     }
 
     /**
-     * Remember where a touch or pen gesture started.
+     * Remember where and when a touch or pen gesture started. A second finger (pinch) cancels it.
      *
      * @param {PointerEvent} event
      */
     startSwipe(event) {
-        this.swipe = event.pointerType === 'mouse' ? null : {x: event.clientX, y: event.clientY};
+        if (event.pointerType === 'mouse' || !event.isPrimary) {
+            this.swipe = null;
+            return;
+        }
+        this.swipe = {x: event.clientX, y: event.clientY, time: event.timeStamp};
     }
 
     /**
-     * A mostly horizontal swipe moves to the previous or next image.
+     * A mostly horizontal swipe moves to the previous or next image: either far enough or a quick flick.
      *
      * @param {PointerEvent} event
      */
     endSwipe(event) {
-        if (!this.swipe) {
+        if (!this.swipe || !event.isPrimary) {
             return;
         }
         const dx = event.clientX - this.swipe.x;
         const dy = event.clientY - this.swipe.y;
+        const elapsed = Math.max(1, event.timeStamp - this.swipe.time);
         this.swipe = null;
-        if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) {
+        const distance = Math.abs(dx);
+        const flick = distance >= FLICK_DISTANCE && distance / elapsed >= FLICK_VELOCITY;
+        if ((distance < SWIPE_DISTANCE && !flick) || distance < Math.abs(dy) * 1.5) {
             return;
         }
         const direction = dx < 0 ? 1 : -1;
@@ -245,8 +262,9 @@ export default class Lightbox {
      * Move to the previous (-1) or next (1) image.
      *
      * @param {number} delta
+     * @param {boolean} animate Whether the new image slides in (buttons and swipe) or just appears (keyboard).
      */
-    step(delta) {
+    step(delta, animate = true) {
         const items = this.items();
         const index = items.indexOf(this.current);
         const target = index < 0 ? null : items[index + delta];
@@ -254,13 +272,14 @@ export default class Lightbox {
             return;
         }
         this.show(target);
-        if (!Lightbox.reducedMotion() && this.image.animate) {
-            const offset = (document.dir === 'rtl' ? -delta : delta) * 32;
-            this.image.animate(
-                [{opacity: 0, transform: `translateX(${offset}px)`}, {opacity: 1, transform: 'none'}],
-                {duration: DURATION, easing: 'ease-out'}
-            );
+        if (!animate || !this.image.animate) {
+            return;
         }
+        const offset = (document.dir === 'rtl' ? -delta : delta) * 32;
+        const frames = Lightbox.reducedMotion()
+            ? [{opacity: 0}, {opacity: 1}]
+            : [{opacity: 0, transform: `translateX(${offset}px)`}, {opacity: 1, transform: 'none'}];
+        this.image.animate(frames, {duration: DURATION.STEP, easing: EASE_OUT});
     }
 
     /**
@@ -446,18 +465,22 @@ export default class Lightbox {
     }
 
     /**
-     * Grow the image out of its thumbnail and fade the shade in.
+     * Grow the image out of its thumbnail and fade the shade in. With reduced motion everything only fades.
      *
      * @param {HTMLAnchorElement} link
      */
     animateOpen(link) {
-        if (Lightbox.reducedMotion() || !this.image.animate) {
+        if (!this.image.animate) {
             return;
         }
-        const options = {duration: DURATION, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'};
+        const options = {duration: DURATION.OPEN, easing: EASE_OUT};
         [this.shade, ...this.chrome, ...this.navButtons].forEach((element) => {
             element.animate([{opacity: 0}, {opacity: 1}], options);
         });
+        if (Lightbox.reducedMotion()) {
+            this.image.animate([{opacity: 0}, {opacity: 1}], options);
+            return;
+        }
         const thumb = link.querySelector('img');
         const transform = thumb ? this.transformTo(thumb) : null;
         const frames = transform
@@ -468,6 +491,7 @@ export default class Lightbox {
 
     /**
      * Close the viewer, shrinking the image back into its thumbnail when it is visible.
+     * With reduced motion everything only fades.
      *
      * @returns {Promise<void>}
      */
@@ -477,14 +501,16 @@ export default class Lightbox {
         }
         this.closing = true;
         this.loadToken++;
-        if (!Lightbox.reducedMotion() && this.image.animate) {
-            const options = {duration: DURATION, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards'};
+        if (this.image.animate) {
+            const reduced = Lightbox.reducedMotion();
+            const options = {duration: DURATION.CLOSE, easing: EASE_OUT, fill: 'forwards'};
             const thumb = this.current ? this.current.querySelector('img') : null;
-            const transform = this.isVisible(thumb) ? this.transformTo(thumb) : null;
+            const transform = !reduced && this.isVisible(thumb) ? this.transformTo(thumb) : null;
+            const fadeOut = reduced ? {opacity: 0} : {opacity: 0, transform: 'scale(0.96)'};
             const animations = [this.shade, ...this.chrome, ...this.navButtons].map((element) =>
                 element.animate([{opacity: 1}, {opacity: 0}], options));
             animations.push(this.image.animate(
-                transform ? [{transform: 'none'}, {transform}] : [{opacity: 1}, {opacity: 0, transform: 'scale(0.96)'}],
+                transform ? [{transform: 'none'}, {transform}] : [{opacity: 1}, fadeOut],
                 options
             ));
             await Promise.all(animations.map((animation) => animation.finished.catch(() => null)));
