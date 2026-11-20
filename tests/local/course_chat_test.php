@@ -538,4 +538,95 @@ final class course_chat_test extends \advanced_testcase {
         $this->assertCount(5, $uris, 'Nothing is read or sent; the check is not cached');
         $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/state/m.room.encryption/', $uris[2]);
     }
+
+    /**
+     * Own plain text messages can be edited; messages of others, attachments, edits, deleted messages
+     * and users without the capability are refused before anything is sent.
+     */
+    public function test_edit_text(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $own = $this->text_event('$own', '@student:example.org', 'Helo', 1700000000, [
+            'm.relates_to' => ['m.in_reply_to' => ['event_id' => '$question']],
+        ]);
+        $image = $this->text_event('$image', '@student:example.org', 'photo.png', 1700000000, ['msgtype' => 'm.image']);
+        $anedit = $this->text_event('$edit', '@student:example.org', '* Hello', 1700000000, [
+            'm.new_content' => ['msgtype' => 'm.text', 'body' => 'Hello'],
+            'm.relates_to' => ['rel_type' => 'm.replace', 'event_id' => '$own'],
+        ]);
+        $deleted = $this->text_event('$deleted', '@student:example.org', '', 1700000000);
+        $deleted['content'] = [];
+        $deleted['unsigned'] = ['redacted_because' => ['type' => 'm.room.redaction']];
+
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, $own),
+            $this->json(200, ['event_id' => '$newedit']),
+            $this->json(200, $this->text_event('$foreign', '@other:example.org', 'Hi', 1700000000)),
+            $this->json(200, $image),
+            $this->json(200, $anedit),
+            $this->json(200, $deleted),
+        ]));
+        $chat = course_chat::for_course($course->id, $student);
+        $this->assertTrue($chat->can_edit_own());
+
+        $this->assertSame('$newedit', $chat->edit_text('$own', " Hello\r\nworld ", 'txn1'));
+        $this->assertStringContainsString('/event/%24own', $this->history[3]['request']->getUri()->getPath());
+        $request = $this->history[4]['request'];
+        $this->assertStringContainsString('/send/m.room.message/txn1', $request->getUri()->getPath());
+        $this->assertSame(
+            [
+                'msgtype' => 'm.text',
+                'body' => "* Hello\nworld",
+                'm.new_content' => ['msgtype' => 'm.text', 'body' => "Hello\nworld"],
+                'm.relates_to' => ['rel_type' => 'm.replace', 'event_id' => '$own'],
+            ],
+            json_decode((string) $request->getBody(), true),
+        );
+
+        foreach (['$foreign', '$image', '$edit', '$deleted'] as $eventid) {
+            try {
+                $chat->edit_text($eventid, 'New text', 'txn2');
+                $this->fail('Expected exception for ' . $eventid);
+            } catch (chat_exception $e) {
+                $this->assertSame(chat_exception::NOTEDITABLE, $e->errorcode);
+            }
+        }
+        $this->assertCount(9, $this->history, 'Only the events were fetched, no edit was sent');
+
+        // Validation happens before the homeserver is asked.
+        foreach (['', "  \n "] as $empty) {
+            try {
+                $chat->edit_text('$own', $empty, 'txn3');
+                $this->fail('Expected exception');
+            } catch (chat_exception $e) {
+                $this->assertSame(chat_exception::EMPTYMESSAGE, $e->errorcode);
+            }
+        }
+        try {
+            $chat->edit_text('not an event', 'Text', 'txn4');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::INVALIDCURSOR, $e->errorcode);
+        }
+
+        // Without the capability nothing is fetched or sent.
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        assign_capability('block/matrixchat:editown', CAP_PROHIBIT, $roleid, \context_course::instance($course->id));
+        $chat = course_chat::for_course($course->id, $student);
+        $this->assertFalse($chat->can_edit_own());
+        try {
+            $chat->edit_text('$own', 'New text', 'txn5');
+            $this->fail('Expected exception');
+        } catch (chat_exception $e) {
+            $this->assertSame(chat_exception::NOACCESS, $e->errorcode);
+        }
+        $this->assertCount(9, $this->history);
+    }
 }

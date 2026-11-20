@@ -57,6 +57,8 @@ class chat_exception extends \moodle_exception {
     public const UPLOADFAILED = 'error:uploadfailed';
     /** @var string The event belongs to somebody else. */
     public const NOTOWNEVENT = 'error:notownevent';
+    /** @var string The message cannot be edited (not a plain text message, or deleted). */
+    public const NOTEDITABLE = 'error:noteditable';
     /** @var string The reaction key is invalid. */
     public const INVALIDREACTION = 'error:invalidreaction';
     /** @var string The homeserver refused a moderation action (missing Matrix power level). */

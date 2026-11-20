@@ -306,4 +306,57 @@ final class event_formatter_test extends \advanced_testcase {
 
         $this->assertNull($formatter->format_event(['type' => 'm.room.message', 'sender' => '@a:example.org']));
     }
+
+    /**
+     * Only own plain text messages are editable and carry their plain text for the composer.
+     */
+    public function test_editable(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        [$formatter] = $this->make_formatter('@me:example.org');
+
+        $own = $formatter->format_event($this->text_event('$1', '@me:example.org', "Hi <b>\nthere", 1700000000));
+        $this->assertTrue($own['editable']);
+        $this->assertSame("Hi <b>\nthere", $own['text']);
+
+        $foreign = $formatter->format_event($this->text_event('$2', '@you:example.org', 'Hi', 1700000000));
+        $this->assertFalse($foreign['editable']);
+        $this->assertArrayNotHasKey('text', $foreign);
+
+        $formatted = $formatter->format_event($this->text_event('$3', '@me:example.org', '**Hi**', 1700000000, [
+            'format' => 'org.matrix.custom.html',
+            'formatted_body' => '<strong>Hi</strong>',
+        ]));
+        $this->assertFalse($formatted['editable'], 'Editing would drop the formatting');
+
+        $image = $formatter->format_event(
+            $this->text_event('$4', '@me:example.org', 'a.png', 1700000000, ['msgtype' => 'm.image'])
+        );
+        $this->assertFalse($image['editable']);
+
+        // The original shows the text of its latest edit, and that is what the composer gets.
+        $edited = $this->text_event('$5', '@me:example.org', 'Helo', 1700000000);
+        $edited['unsigned'] = ['m.relations' => ['m.replace' => [
+            'content' => ['m.new_content' => ['msgtype' => 'm.text', 'body' => 'Hello']],
+        ]]];
+        $edited = $formatter->format_event($edited);
+        $this->assertTrue($edited['edited']);
+        $this->assertTrue($edited['editable']);
+        $this->assertSame('Hello', $edited['text']);
+
+        // An edit event describes the new content of the message it replaces.
+        $edit = $formatter->format_event($this->text_event('$6', '@me:example.org', '* Hello', 1700000100, [
+            'm.new_content' => ['msgtype' => 'm.text', 'body' => 'Hello'],
+            'm.relates_to' => ['rel_type' => 'm.replace', 'event_id' => '$5'],
+        ]));
+        $this->assertSame('$5', $edit['replaces']);
+        $this->assertTrue($edit['editable']);
+        $this->assertSame('Hello', $edit['text']);
+
+        $this->assertTrue(event_formatter::is_editable_event($this->text_event('$7', '@me:example.org', 'Hi', 1700000000)));
+        $this->assertFalse(event_formatter::is_editable_event(
+            $this->text_event('$8', '@me:example.org', '* Hi', 1700000000, ['m.relates_to' => ['rel_type' => 'm.replace']])
+        ));
+        $this->assertFalse(event_formatter::is_editable_event(['type' => 'm.reaction', 'content' => []]));
+    }
 }

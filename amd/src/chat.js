@@ -58,6 +58,7 @@ const SELECTORS = {
     REACT: '[data-action="react"]',
     TOGGLE_REACTION: '[data-action="toggle-reaction"]',
     REPLY: '[data-action="reply"]',
+    EDIT: '[data-action="edit"]',
     DELETE: '[data-action="delete"]',
     JUMP_TO: '[data-action="jump-to"]',
     IMAGE_LINK: '.block_matrixchat-media-image',
@@ -94,6 +95,7 @@ class Chat {
 
         this.list = new MessageList(this.log, {
             canPost: config.canPost,
+            canEdit: config.canEdit,
             canDelete: config.canDelete,
             canModerate: config.canModerate,
         });
@@ -112,6 +114,8 @@ class Chat {
         this.composer = composerForm ? new Composer(composerForm, {
             maxLength: config.maxLength,
             onSend: (body, reply) => this.send(body, reply),
+            onEdit: (target, body) => this.editMessage(target, body),
+            onEditEnd: () => this.list.setEditing(null),
             root,
         }) : null;
 
@@ -187,6 +191,8 @@ class Chat {
             if (quote) {
                 this.composer.setReply(quote);
             }
+        } else if (target.closest(SELECTORS.EDIT) && eventId && this.composer) {
+            this.startEdit(eventId);
         } else if (target.closest(SELECTORS.DELETE) && eventId) {
             this.confirmDelete(eventId);
         } else if (target.closest(SELECTORS.JUMP_TO)) {
@@ -549,6 +555,57 @@ class Chat {
     }
 
     /**
+     * Put the text of an own message into the composer for editing.
+     *
+     * @param {string} eventId
+     */
+    startEdit(eventId) {
+        const text = this.list.textOf(eventId);
+        if (text === null) {
+            return;
+        }
+        this.composer.setEdit({id: eventId, text});
+        this.list.setEditing(eventId);
+    }
+
+    /**
+     * Save the new text of an own message.
+     *
+     * The message shows the new text at once; the next poll brings the version formatted by the server.
+     * When saving fails, the composer gets the text back so that nothing typed is lost.
+     *
+     * @param {Object} target The edited message: {id, text}.
+     * @param {string} body The new text.
+     * @returns {Promise<void>}
+     */
+    async editMessage(target, body) {
+        if (body === target.text) {
+            return;
+        }
+        const pending = new Pending('block_matrixchat/chat:edit');
+        try {
+            await Repository.editMessage(this.config.courseId, target.id, body, this.createTxnId());
+            this.list.applyEdit({
+                replaces: target.id,
+                kind: 'text',
+                html: this.escape(body).replace(/\n/g, '<br>'),
+                sender: {},
+                editable: true,
+                text: body,
+            });
+            this.poller.pollNow();
+        } catch (error) {
+            await this.showError(error, false, true);
+            if (this.list.textOf(target.id) !== null) {
+                this.composer.setEdit(target, body);
+                this.list.setEditing(target.id);
+            }
+        } finally {
+            pending.resolve();
+        }
+    }
+
+    /**
      * Add or remove the user's reaction with a key.
      *
      * @param {string} eventId
@@ -827,6 +884,7 @@ class Chat {
  * @param {number} config.pageSize
  * @param {number} config.maxLength
  * @param {boolean} config.canPost
+ * @param {boolean} config.canEdit Whether the user may edit own text messages.
  * @param {boolean} config.canDelete Whether the user may delete own messages.
  * @param {boolean} config.canModerate Whether the user may delete messages of others.
  * @param {Object} config.self The user as message sender: matrixid, userid, name, avatarurl.

@@ -395,8 +395,9 @@
     display: flex;
 }
 
-/* The text band is highlighted while the actions are shown, as in Element. */
-.block_matrixchat-message:focus-within .block_matrixchat-body {
+/* The text band is highlighted while the actions are shown, as in Element, and while the message is edited. */
+.block_matrixchat-message:focus-within .block_matrixchat-body,
+.block_matrixchat-message-editing .block_matrixchat-body {
     background: var(--block_matrixchat-hover-bg);
 }
 
@@ -515,6 +516,11 @@
 /* The paper plane points to the right, as in Element. */
 .block_matrixchat-send .icon {
     transform: rotate(45deg) translate(-0.0625rem, 0.0625rem);
+}
+
+/* While an own message is edited the button shows a check mark, which is not turned. */
+.block_matrixchat-composer-editing .block_matrixchat-send .icon {
+    transform: none;
 }
 
 .block_matrixchat-replybar {

@@ -36,6 +36,7 @@
     * replyto - Optional event id of the replied-to message.
     * replyquote - Optional quote of the replied-to message: id, name, excerpt.
     * showactions - Whether the react/reply/delete bar is rendered.
+    * canedit - Whether the edit action is rendered (own plain text messages).
     * candelete - Whether the delete action is rendered.
     * redacted - Whether the message was deleted on the homeserver.
     * state - Optional: "sending" or "failed".
@@ -57,6 +58,7 @@
         "redacted": false,
         "replyto": null,
         "showactions": true,
+        "canedit": false,
         "candelete": false,
         "state": "",
         "sending": false,
@@ -126,6 +128,12 @@
                         aria-label="{{#str}} reply, block_matrixchat {{/str}}" title="{{#str}} reply, block_matrixchat {{/str}}">
                     <i class="icon fa fa-reply fa-fw" aria-hidden="true"></i>
                 </button>
+                {{#canedit}}
+                    <button type="button" class="btn btn-link block_matrixchat-actionbutton" data-action="edit"
+                            aria-label="{{#str}} editmessage, block_matrixchat {{/str}}" title="{{#str}} editmessage, block_matrixchat {{/str}}">
+                        <i class="icon fa fa-pen fa-fw" aria-hidden="true"></i>
+                    </button>
+                {{/canedit}}
                 {{#candelete}}
                     <button type="button" class="btn btn-link block_matrixchat-actionbutton block_matrixchat-actionbutton-danger" data-action="delete"
                             aria-label="{{#str}} deletemessage, block_matrixchat {{/str}}" title="{{#str}} deletemessage, block_matrixchat {{/str}}">

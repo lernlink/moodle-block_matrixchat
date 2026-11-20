@@ -211,6 +211,37 @@ class event_formatter {
     }
 
     /**
+     * Whether a raw event is a message whose text can be replaced by an edit: a plain text message that
+     * is neither deleted nor itself an edit. Who may edit it is not checked here.
+     *
+     * @param array $event Raw event.
+     * @return bool
+     */
+    public static function is_editable_event(array $event): bool {
+        $content = is_array($event['content'] ?? null) ? $event['content'] : [];
+        if (($event['type'] ?? '') !== 'm.room.message' || isset($event['unsigned']['redacted_because'])) {
+            return false;
+        }
+        if (($content['m.relates_to']['rel_type'] ?? '') === 'm.replace') {
+            return false;
+        }
+        return self::is_plain_text($content);
+    }
+
+    /**
+     * Whether message content is plain text without formatting. Formatted messages (bold, lists, mentions
+     * from a Matrix app) are not edited here, because the edit would drop the formatting.
+     *
+     * @param array $content Event content.
+     * @return bool
+     */
+    protected static function is_plain_text(array $content): bool {
+        return ($content['msgtype'] ?? '') === 'm.text'
+            && is_string($content['body'] ?? null) && $content['body'] !== ''
+            && !isset($content['formatted_body']);
+    }
+
+    /**
      * Format a single raw event.
      *
      * @param array $event Raw event.
@@ -263,6 +294,8 @@ class event_formatter {
         $user = $users[$sender] ?? null;
         $member = $this->members[$sender] ?? null;
         $isown = $this->ownmatrixid !== null && $sender === $this->ownmatrixid;
+        // Own plain text can be edited. For an edit event this describes the new content of the original.
+        $editable = $isown && !$redacted && self::is_plain_text($content);
 
         $message = [
             'id' => $eventid,
@@ -282,6 +315,7 @@ class event_formatter {
             ],
             'isown' => $isown,
             'edited' => $edited,
+            'editable' => $editable,
             'replaces' => $replaces,
             'replyto' => $replyto,
             'txnid' => isset($unsigned['transaction_id']) && is_string($unsigned['transaction_id'])
@@ -290,6 +324,10 @@ class event_formatter {
         if ($media !== null) {
             // Optional structures must be absent rather than null for the external API.
             $message['media'] = $media;
+        }
+        if ($editable) {
+            // The plain text, to fill the composer when the author edits the message.
+            $message['text'] = $content['body'];
         }
         return $message;
     }

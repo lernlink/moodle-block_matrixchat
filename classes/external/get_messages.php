@@ -81,6 +81,7 @@ class get_messages extends chat_function {
                 'membercount' => $summary['membercount'],
             ],
             'canpost' => $coursechat->can_post(),
+            'canedit' => $coursechat->can_edit_own(),
             'candelete' => $coursechat->can_delete_own(),
             'canmoderate' => $coursechat->can_delete_any(),
             'readmarker' => $readmarker,
@@ -108,6 +109,7 @@ class get_messages extends chat_function {
                 'membercount' => new external_value(PARAM_INT, 'Number of joined members'),
             ]),
             'canpost' => new external_value(PARAM_BOOL, 'Whether the user may send messages'),
+            'canedit' => new external_value(PARAM_BOOL, 'Whether the user may edit own text messages'),
             'candelete' => new external_value(PARAM_BOOL, 'Whether the user may delete own messages'),
             'canmoderate' => new external_value(PARAM_BOOL, 'Whether the user may delete messages of other participants'),
             'readmarker' => new external_value(

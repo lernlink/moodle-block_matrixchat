@@ -75,6 +75,20 @@ export const sendMessage = (courseId, body, txnId, replyTo = '') => Ajax.call([{
 }])[0];
 
 /**
+ * Replace the text of an own message.
+ *
+ * @param {number} courseId
+ * @param {string} eventId The message to edit.
+ * @param {string} body The new text.
+ * @param {string} txnId
+ * @returns {Promise<Object>}
+ */
+export const editMessage = (courseId, eventId, body, txnId) => Ajax.call([{
+    methodname: 'block_matrixchat_edit_message',
+    args: {courseid: courseId, eventid: eventId, body, txnid: txnId},
+}])[0];
+
+/**
  * React to a message.
  *
  * @param {number} courseId

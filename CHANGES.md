@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 (2026-11-20), editing own messages
+
+- Own text messages can be edited. The action bar of an own message has a
+  pencil next to react, reply and delete. The text goes back into the input
+  with an "Editing message" line above it: Enter or the check mark saves,
+  Escape or the cross cancels, and what was typed before comes back. The
+  message shows the new text at once and is marked "(edited)" for everybody,
+  also in Matrix apps.
+- Only plain text messages can be edited in the block. A message formatted in
+  a Matrix app keeps its formatting and is edited there; attachments and
+  deleted messages have no pencil. Nobody edits the messages of others.
+- New capability `block/matrixchat:editown` (student, teacher, editing
+  teacher, manager) and web service `block_matrixchat_edit_message`. Messages
+  carry `editable` and, when editable, their plain `text`. New strings
+  `editmessage`, `editingmessage`, `canceledit`, `saveedit`,
+  `error:noteditable`.
+
 ## 0.5.1 (2026-11-20), interaction polish
 
 No new features; the chat responds better to the mouse, the finger and the

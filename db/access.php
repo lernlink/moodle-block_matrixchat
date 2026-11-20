@@ -62,6 +62,18 @@ $capabilities = [
         ],
     ],
 
+    // Edit own text messages.
+    'block/matrixchat:editown' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'student' => CAP_ALLOW,
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     // Delete (redact) own messages, attachments and reactions.
     'block/matrixchat:deleteown' => [
         'captype' => 'write',

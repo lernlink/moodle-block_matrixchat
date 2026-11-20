@@ -175,3 +175,11 @@ $string['viewerprevious'] = 'Previous image';
 $string['viewernext'] = 'Next image';
 $string['viewercounter'] = '{$a->index} / {$a->total}';
 $string['viewerposition'] = 'Image {$a->index} of {$a->total}: {$a->name}';
+
+// 0.6.0: editing own messages.
+$string['matrixchat:editown'] = 'Edit own messages in the course chat';
+$string['editmessage'] = 'Edit message';
+$string['editingmessage'] = 'Editing message';
+$string['canceledit'] = 'Cancel editing';
+$string['saveedit'] = 'Save changes';
+$string['error:noteditable'] = 'Only your own text messages can be edited.';

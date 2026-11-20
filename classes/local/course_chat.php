@@ -186,6 +186,16 @@ class course_chat {
     }
 
     /**
+     * Whether the user may edit their own text messages.
+     *
+     * @return bool
+     */
+    public function can_edit_own(): bool {
+        return has_capability('block/matrixchat:post', $this->context, $this->user)
+            && has_capability('block/matrixchat:editown', $this->context, $this->user);
+    }
+
+    /**
      * Whether the user may delete their own messages.
      *
      * @return bool
@@ -312,14 +322,7 @@ class course_chat {
     public function send_text(string $body, string $txnid, ?string $replyto = null): string {
         $this->require_access('block/matrixchat:post');
 
-        $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
-        if ($body === '') {
-            throw new chat_exception(chat_exception::EMPTYMESSAGE);
-        }
-        $maxlength = self::get_max_message_length();
-        if (\core_text::strlen($body) > $maxlength) {
-            throw new chat_exception(chat_exception::MESSAGETOOLONG, $maxlength);
-        }
+        $body = $this->normalise_body($body);
         $content = ['msgtype' => 'm.text', 'body' => $body];
         if ($replyto !== null && $replyto !== '') {
             $this->validate_eventid($replyto);
@@ -333,6 +336,65 @@ class course_chat {
             $txnid,
             $content,
         ));
+    }
+
+    /**
+     * Replace the text of an own message.
+     *
+     * Only the author can edit, and only plain text messages: Matrix itself ignores edits by anybody else.
+     * The edit is a new event that points at the original (m.replace); a reply stays a reply.
+     *
+     * @param string $eventid The message to edit.
+     * @param string $body The new text.
+     * @param string $txnid Client transaction id.
+     * @return string The id of the edit event.
+     * @throws chat_exception
+     */
+    public function edit_text(string $eventid, string $body, string $txnid): string {
+        $this->require_access('block/matrixchat:post');
+        $this->require_access('block/matrixchat:editown');
+        $body = $this->normalise_body($body);
+
+        $event = $this->fetch_event($eventid);
+        $own = ($event['sender'] ?? null) === $this->get_matrix_userid();
+        if (!$own || !event_formatter::is_editable_event($event)) {
+            throw new chat_exception(chat_exception::NOTEDITABLE);
+        }
+
+        $content = [
+            'msgtype' => 'm.text',
+            // Clients that do not know edits show this fallback.
+            'body' => '* ' . $body,
+            'm.new_content' => ['msgtype' => 'm.text', 'body' => $body],
+            'm.relates_to' => ['rel_type' => 'm.replace', 'event_id' => $eventid],
+        ];
+        $room = $this->get_room();
+
+        return $this->call_as_user(fn(string $token): string => $this->get_client()->send_message(
+            $token,
+            $room->roomid,
+            $txnid,
+            $content,
+        ));
+    }
+
+    /**
+     * Normalise line breaks of a message text and check that it is neither empty nor too long.
+     *
+     * @param string $body The text as typed.
+     * @return string
+     * @throws chat_exception
+     */
+    protected function normalise_body(string $body): string {
+        $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+        if ($body === '') {
+            throw new chat_exception(chat_exception::EMPTYMESSAGE);
+        }
+        $maxlength = self::get_max_message_length();
+        if (\core_text::strlen($body) > $maxlength) {
+            throw new chat_exception(chat_exception::MESSAGETOOLONG, $maxlength);
+        }
+        return $body;
     }
 
     /**

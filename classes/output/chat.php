@@ -102,6 +102,7 @@ class chat implements renderable, templatable {
             'maxLength' => course_chat::get_max_message_length(),
             'canPost' => $this->coursechat->can_post(),
             'uploadEnabled' => $this->is_upload_enabled(),
+            'canEdit' => $this->coursechat->can_edit_own(),
             'canDelete' => $this->coursechat->can_delete_own(),
             'canModerate' => $this->coursechat->can_delete_any(),
             'self' => $this->coursechat->get_self_sender(),

@@ -60,6 +60,14 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'block/matrixchat:post',
     ],
+    'block_matrixchat_edit_message' => [
+        'classname' => \block_matrixchat\external\edit_message::class,
+        'description' => 'Replace the text of an own message.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'block/matrixchat:post, block/matrixchat:editown',
+    ],
     'block_matrixchat_redact_event' => [
         'classname' => \block_matrixchat\external\redact_event::class,
         'description' => 'Delete an own message, attachment or reaction, or (moderators) a message of another participant.',

@@ -33,6 +33,7 @@ use core_external\external_api;
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_matrixchat\external\chat_function
+ * @covers     \block_matrixchat\external\edit_message
  * @covers     \block_matrixchat\external\get_messages
  * @covers     \block_matrixchat\external\get_updates
  * @covers     \block_matrixchat\external\mark_read
@@ -109,6 +110,9 @@ final class external_functions_test extends \advanced_testcase {
         $this->assertCount(1, $result['messages']);
         $this->assertSame('$old', $result['messages'][0]['id']);
         $this->assertFalse($result['messages'][0]['isown']);
+        $this->assertFalse($result['messages'][0]['editable']);
+        $this->assertArrayNotHasKey('text', $result['messages'][0]);
+        $this->assertTrue($result['canedit']);
 
         $result = external_api::clean_returnvalue(
             send_message::execute_returns(),
@@ -124,6 +128,8 @@ final class external_functions_test extends \advanced_testcase {
         $this->assertCount(1, $result['messages']);
         $this->assertTrue($result['messages'][0]['isown']);
         $this->assertSame('Hi there', $result['messages'][0]['html']);
+        $this->assertTrue($result['messages'][0]['editable']);
+        $this->assertSame('Hi there', $result['messages'][0]['text']);
 
         $this->assertSame([], $result['reactions']);
         $this->assertSame([], $result['redactions']);
@@ -151,6 +157,16 @@ final class external_functions_test extends \advanced_testcase {
         $request = $this->history[8]['request'];
         $this->assertStringEndsWith('/rooms/' . rawurlencode(self::ROOM_A) . '/read_markers', $request->getUri()->getPath());
         $this->assertSame(['m.fully_read' => '$sent', 'm.read' => '$sent'], json_decode((string) $request->getBody(), true));
+
+        $this->queue_responses([
+            $this->json(200, $this->text_event('$sent', '@student:example.org', 'Hi there', 1700000100)),
+            $this->json(200, ['event_id' => '$e']),
+        ]);
+        $result = external_api::clean_returnvalue(
+            edit_message::execute_returns(),
+            edit_message::execute($course->id, '$sent', 'Hi there!', 'txne'),
+        );
+        $this->assertSame('$e', $result['eventid']);
 
         try {
             mark_read::execute($course->id, 'junk');

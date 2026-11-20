@@ -77,6 +77,8 @@ abstract class chat_function extends external_api {
             ]),
             'isown' => new external_value(PARAM_BOOL, 'Whether the current user sent the message'),
             'edited' => new external_value(PARAM_BOOL, 'Whether the message has been edited'),
+            'editable' => new external_value(PARAM_BOOL, 'Whether it is an own plain text message that can be edited'),
+            'text' => new external_value(PARAM_RAW, 'Plain text of an editable message, for the composer', VALUE_OPTIONAL),
             'media' => new external_single_structure([
                 'name' => new external_value(PARAM_FILE, 'File name'),
                 'url' => new external_value(PARAM_URL, 'Download URL through the Moodle media proxy'),

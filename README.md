@@ -87,8 +87,13 @@ returns the focus to the image in the chat. Ctrl/Cmd+click opens the original
 in a new tab as before.
 
 Hovering (or focusing) a message shows a small bar above its text with the
-actions: react with an emoji, reply with a quote, and delete own messages
-(capability `block/matrixchat:deleteown`). Course instructors can delete the
+actions: react with an emoji, reply with a quote, and for own messages edit
+(capability `block/matrixchat:editown`) and delete
+(capability `block/matrixchat:deleteown`). Editing puts the text back into the
+input: Enter saves, Escape cancels, and the message is marked "(edited)" for
+everybody. Only own plain text messages can be edited; a message formatted in
+a Matrix app (bold, lists, mentions) is edited in that app, because an edit
+from the block would drop the formatting. Course instructors can delete the
 messages of other participants too (capability `block/matrixchat:deleteany`,
 see "Moderation"). Reactions are shown as pills under the message; clicking
 your own removes it. On opening the chat an "Unread messages" line marks where
@@ -115,8 +120,8 @@ appears instead of jumping.
 Participants who also use a Matrix app (Element, Element X, FluffyChat) with
 the same account see the course rooms there, and what they write in the app
 appears in the block: text, images, files, replies, reactions, deletions and
-edited messages (the block shows the edited text; editing in the block itself
-is not available). Audio and video arrive as files to download. Stickers and
+edited messages. Edits made in the block appear in the apps as edits too.
+Audio and video arrive as files to download. Stickers and
 polls are not shown; other message types show as "[Unsupported message type]".
 Someone who leaves the course room in an app loses the chat in Moodle until
 Moodle invites them again.
@@ -141,6 +146,7 @@ branding and the Boost dark mode apply. All elements carry stable
 | `block/matrixchat:view` | student, teacher, editingteacher, manager |
 | `block/matrixchat:post` | student, teacher, editingteacher, manager |
 | `block/matrixchat:upload` | student, teacher, editingteacher, manager |
+| `block/matrixchat:editown` | student, teacher, editingteacher, manager |
 | `block/matrixchat:deleteown` | student, teacher, editingteacher, manager |
 | `block/matrixchat:deleteany` | teacher, editingteacher, manager |
 
@@ -168,6 +174,8 @@ resolved on the server from the course; cursors are opaque pagination tokens.
 - `block_matrixchat_get_updates(courseid, since)`
 - `block_matrixchat_send_message(courseid, body, txnid)`
 - `block_matrixchat_mark_read(courseid, eventid)`
+- `block_matrixchat_edit_message(courseid, eventid, body, txnid)` (own plain
+  text messages)
 - `block_matrixchat_react(courseid, eventid, key, txnid)`
 - `block_matrixchat_redact_event(courseid, eventid, txnid)` (own events, or
   messages of others for moderators)
@@ -213,6 +221,10 @@ restore do not include chat content.
   a generic content type and `nosniff`.
 - User tokens are encrypted with `\core\encryption` before caching and are
   requested with a limited `valid_until_ms`.
+- Editing needs `block/matrixchat:post` and `block/matrixchat:editown`; the
+  server fetches the event and refuses anything that is not a plain text
+  message sent by the user. Nobody can edit the messages of others, not even
+  moderators (Matrix itself ignores such edits).
 - Deleting a message of somebody else needs `block/matrixchat:deleteany` in
   Moodle and a sufficient power level in the Matrix room; the server checks
   the sender of the event, the browser only decides which buttons to show.
@@ -243,7 +255,7 @@ how the core provider behaves and how the local Synapse is set up;
 ## Not implemented
 
 - The "•••" menus of the design: hidden until their content is defined.
-- Threads and editing messages.
+- Threads.
 - End-to-end encrypted rooms: detected and refused, not supported.
 - Group rooms: not supported. The block needs the course room, which exists
   only without group mode (see "Requirements").

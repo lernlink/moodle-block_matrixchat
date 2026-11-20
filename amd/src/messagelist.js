@@ -37,6 +37,7 @@ const SELECTORS = {
     BODY: '[data-region="body"]',
     REACTIONS: '[data-region="reactions"]',
     ACTIONS: '[data-region="actions"]',
+    EDIT: '[data-action="edit"]',
     QUOTE: '[data-region="quote"]',
     SENDERNAME: '.block_matrixchat-sendername',
 };
@@ -48,6 +49,7 @@ const CLASSES = {
     FAILED: 'block_matrixchat-message-failed',
     REDACTED: 'block_matrixchat-kind-redacted',
     HIGHLIGHT: 'block_matrixchat-message-highlight',
+    EDITING: 'block_matrixchat-message-editing',
     QUOTE_MISSING: 'block_matrixchat-quote-missing',
 };
 
@@ -65,13 +67,17 @@ export default class MessageList {
      * @param {HTMLElement} log The scrollable log element.
      * @param {Object} [options]
      * @param {boolean} [options.canPost=false] Whether react/reply actions are rendered.
+     * @param {boolean} [options.canEdit=false] Whether own text messages get an edit action.
      * @param {boolean} [options.canDelete=false] Whether own messages get a delete action.
      * @param {boolean} [options.canModerate=false] Whether messages of others get a delete action.
      */
-    constructor(log, {canPost = false, canDelete = false, canModerate = false} = {}) {
+    constructor(log, {canPost = false, canEdit = false, canDelete = false, canModerate = false} = {}) {
         this.log = log;
         this.container = log.querySelector(SELECTORS.MESSAGES);
         this.canPost = canPost;
+        this.canEdit = canEdit;
+        /** @type {Map<string, string>} Plain text of the own messages that can be edited, by event id. */
+        this.texts = new Map();
         this.canDelete = canDelete;
         this.canModerate = canModerate;
         this.knownIds = new Set();
@@ -388,6 +394,31 @@ export default class MessageList {
     }
 
     /**
+     * The plain text of an own message that can be edited.
+     *
+     * @param {string} eventId
+     * @returns {string|null} Null when the message cannot be edited.
+     */
+    textOf(eventId) {
+        return this.texts.has(eventId) ? this.texts.get(eventId) : null;
+    }
+
+    /**
+     * Mark the message that is being edited in the composer, or none.
+     *
+     * @param {string|null} eventId
+     */
+    setEditing(eventId) {
+        this.container.querySelectorAll(`.${CLASSES.EDITING}`).forEach((element) => {
+            element.classList.remove(CLASSES.EDITING);
+        });
+        const element = eventId ? this.find(eventId) : null;
+        if (element) {
+            element.classList.add(CLASSES.EDITING);
+        }
+    }
+
+    /**
      * Apply an edit event to the message it replaces, if shown.
      *
      * @param {Object} edit The edit message (with "replaces").
@@ -400,6 +431,18 @@ export default class MessageList {
         const body = element.querySelector(SELECTORS.BODY);
         if (!body) {
             return;
+        }
+        if (this.texts.has(edit.replaces)) {
+            if (edit.editable && typeof edit.text === 'string') {
+                this.texts.set(edit.replaces, edit.text);
+            } else {
+                // Edited elsewhere into something that cannot be edited here, e.g. formatted text.
+                this.texts.delete(edit.replaces);
+                const button = element.querySelector(SELECTORS.EDIT);
+                if (button) {
+                    button.remove();
+                }
+            }
         }
         Templates.renderForPromise('block_matrixchat/message', {...edit, edited: true, redacted: edit.kind === 'redacted'})
             .then(({html}) => {
@@ -546,6 +589,7 @@ export default class MessageList {
      */
     async markRedacted(eventId) {
         this.redacted.add(eventId);
+        this.texts.delete(eventId);
         const element = this.find(eventId);
         if (!element || element.classList.contains(CLASSES.REDACTED)) {
             return;
@@ -692,6 +736,13 @@ export default class MessageList {
                 this.redacted.add(message.id);
             }
             const local = Boolean(message.state);
+            const editable = this.canPost && this.canEdit && !redacted && !local
+                && Boolean(message.editable) && typeof message.text === 'string';
+            if (editable) {
+                this.texts.set(message.id, message.text);
+            } else {
+                this.texts.delete(message.id);
+            }
             const rendered = await Templates.renderForPromise('block_matrixchat/message', {
                 ...message,
                 grouped,
@@ -700,6 +751,7 @@ export default class MessageList {
                 uploading: message.state === 'uploading',
                 failed: message.state === 'failed',
                 showactions: this.canPost && !redacted && !local,
+                canedit: editable,
                 candelete: message.isown ? this.canDelete : this.canModerate,
             });
             parts.push(rendered.html);

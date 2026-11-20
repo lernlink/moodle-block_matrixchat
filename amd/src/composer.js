@@ -38,6 +38,13 @@ const SELECTORS = {
     REPLY_BAR: '[data-region="reply-bar"]',
     REPLY_LABEL: '[data-region="reply-label"]',
     CANCEL_REPLY: '[data-action="cancel-reply"]',
+    SEND_ICON: '.icon',
+};
+
+const CLASSES = {
+    EDITING: 'block_matrixchat-composer-editing',
+    ICON_SEND: 'fa-paper-plane',
+    ICON_SAVE: 'fa-check',
 };
 
 export default class Composer {
@@ -46,9 +53,11 @@ export default class Composer {
      * @param {Object} options
      * @param {number} options.maxLength Maximum message length.
      * @param {Function} options.onSend Called with the trimmed body and the reply target (or null).
+     * @param {Function} [options.onEdit] Called with the edited message ({id, text}) and the new trimmed body.
+     * @param {Function} [options.onEditEnd] Called when editing ends, saved or cancelled.
      * @param {HTMLElement} [options.root] Element containing all emoji toggle buttons (defaults to the form).
      */
-    constructor(form, {maxLength, onSend, root = null}) {
+    constructor(form, {maxLength, onSend, onEdit = null, onEditEnd = null, root = null}) {
         this.form = form;
         this.root = root || form;
         this.input = form.querySelector(SELECTORS.INPUT);
@@ -59,8 +68,18 @@ export default class Composer {
         this.emojiInitialised = false;
         this.emojiCallback = null;
         this.reply = null;
+        /** The message being edited ({id, text}), and what was typed before editing started. */
+        this.edit = null;
+        this.draft = '';
         this.maxLength = maxLength;
         this.onSend = onSend;
+        this.onEdit = onEdit;
+        this.onEditEnd = onEditEnd;
+        this.cancelButton = form.querySelector(SELECTORS.CANCEL_REPLY);
+        this.labels = {
+            send: this.sendButton.getAttribute('aria-label'),
+            cancel: this.cancelButton ? this.cancelButton.getAttribute('aria-label') : '',
+        };
 
         this.form.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -80,9 +99,9 @@ export default class Composer {
                 }
             });
         }
-        const cancelReply = form.querySelector(SELECTORS.CANCEL_REPLY);
-        if (cancelReply) {
-            cancelReply.addEventListener('click', () => {
+        if (this.cancelButton) {
+            this.cancelButton.addEventListener('click', () => {
+                this.clearEdit();
                 this.clearReply();
                 this.input.focus();
             });
@@ -116,7 +135,7 @@ export default class Composer {
     }
 
     /**
-     * Enter sends, Shift+Enter inserts a newline, Escape cancels a reply.
+     * Enter sends, Shift+Enter inserts a newline, Escape cancels editing or a reply.
      *
      * @param {KeyboardEvent} event
      */
@@ -124,6 +143,9 @@ export default class Composer {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
             event.preventDefault();
             this.submit();
+        } else if (event.key === 'Escape' && this.edit) {
+            event.preventDefault();
+            this.clearEdit();
         } else if (event.key === 'Escape' && this.reply) {
             event.preventDefault();
             this.clearReply();
@@ -136,6 +158,16 @@ export default class Composer {
     submit() {
         const body = this.getValue();
         if (body === '' || body.length > this.maxLength) {
+            return;
+        }
+        if (this.edit) {
+            const target = this.edit;
+            this.clearEdit();
+            this.hideEmojiPicker();
+            this.input.focus();
+            if (this.onEdit) {
+                this.onEdit(target, body);
+            }
             return;
         }
         const reply = this.reply;
@@ -155,6 +187,7 @@ export default class Composer {
      * @returns {Promise<void>}
      */
     async setReply(quote) {
+        this.clearEdit();
         this.reply = quote;
         if (this.replyBar && this.replyLabel) {
             const label = await getString('replyingto', 'block_matrixchat', quote.name);
@@ -171,6 +204,95 @@ export default class Composer {
         this.reply = null;
         if (this.replyBar) {
             this.replyBar.classList.add('d-none');
+        }
+    }
+
+    /**
+     * Start editing an own message: its text goes into the input, Enter saves, Escape cancels.
+     * What was typed before is kept and comes back when editing ends.
+     *
+     * @param {Object} target The message: {id, text}.
+     * @param {string} [value] Text to show instead of the message text (after a failed save).
+     * @returns {Promise<void>}
+     */
+    async setEdit(target, value = target.text) {
+        if (!this.edit) {
+            this.draft = this.input.value;
+        }
+        this.clearReply();
+        this.edit = target;
+        this.form.classList.add(CLASSES.EDITING);
+        this.setSendIcon(CLASSES.ICON_SAVE);
+        this.input.value = value;
+        this.updateSendState();
+        this.autosize();
+        this.input.focus();
+        this.input.setSelectionRange(value.length, value.length);
+
+        const [label, save, cancel] = await Promise.all([
+            getString('editingmessage', 'block_matrixchat'),
+            getString('saveedit', 'block_matrixchat'),
+            getString('canceledit', 'block_matrixchat'),
+        ]);
+        if (this.edit !== target) {
+            // Cancelled or switched to another message while the strings loaded.
+            return;
+        }
+        if (this.replyBar && this.replyLabel) {
+            this.replyLabel.textContent = label;
+            this.replyBar.classList.remove('d-none');
+        }
+        this.setLabel(this.sendButton, save);
+        this.setLabel(this.cancelButton, cancel);
+    }
+
+    /**
+     * End editing without saving and give the input back what was typed before.
+     */
+    clearEdit() {
+        if (!this.edit) {
+            return;
+        }
+        this.edit = null;
+        this.form.classList.remove(CLASSES.EDITING);
+        this.setSendIcon(CLASSES.ICON_SEND);
+        this.setLabel(this.sendButton, this.labels.send);
+        this.setLabel(this.cancelButton, this.labels.cancel);
+        if (this.replyBar) {
+            this.replyBar.classList.add('d-none');
+        }
+        this.input.value = this.draft;
+        this.draft = '';
+        this.updateSendState();
+        this.autosize();
+        if (this.onEditEnd) {
+            this.onEditEnd();
+        }
+    }
+
+    /**
+     * Set the accessible name and the tooltip of a button.
+     *
+     * @param {HTMLElement|null} button
+     * @param {string} label
+     */
+    setLabel(button, label) {
+        if (button && label) {
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+        }
+    }
+
+    /**
+     * Show the paper plane (send) or the check mark (save an edit) on the send button.
+     *
+     * @param {string} iconClass
+     */
+    setSendIcon(iconClass) {
+        const icon = this.sendButton.querySelector(SELECTORS.SEND_ICON);
+        if (icon) {
+            icon.classList.remove(CLASSES.ICON_SEND, CLASSES.ICON_SAVE);
+            icon.classList.add(iconClass);
         }
     }
 
@@ -308,6 +430,7 @@ export default class Composer {
         } else {
             this.sendButton.disabled = true;
             this.hideEmojiPicker();
+            this.clearEdit();
             this.clearReply();
         }
     }
