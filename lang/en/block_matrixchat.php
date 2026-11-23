@@ -183,3 +183,22 @@ $string['editingmessage'] = 'Editing message';
 $string['canceledit'] = 'Cancel editing';
 $string['saveedit'] = 'Save changes';
 $string['error:noteditable'] = 'Only your own text messages can be edited.';
+
+// 0.7.0: recreate course rooms after the homeserver was replaced.
+$string['repair:menu'] = 'Matrix course chat: recreate missing rooms';
+$string['repair:title'] = 'Recreate missing course rooms';
+$string['repair:intro'] = 'Use this page after the Matrix homeserver was replaced or renamed. Moodle still holds the room IDs of the old server, so the chats of these courses stop working and their communication tasks fail. The page asks the homeserver which of the stored course rooms it knows. Rooms that exist on the homeserver are never changed.';
+$string['repair:notavailable'] = 'The communication subsystem or the Matrix provider is not configured.';
+$string['repair:norooms'] = 'No course has a Matrix room yet.';
+$string['repair:summary'] = 'Course rooms stored in Moodle: {$a->total}. Missing on {$a->server}: {$a->missing}.';
+$string['repair:nothing'] = 'All stored course rooms exist on the homeserver. Nothing to do.';
+$string['repair:missingheading'] = 'Courses whose room is missing';
+$string['repair:inactive'] = '{$a} (communication switched off)';
+$string['repair:button'] = 'Recreate missing rooms ({$a})';
+$string['repair:confirm'] = 'Courses affected: {$a->missing}. Moodle will forget the stored room IDs of these courses and create new, empty rooms on {$a->server}. All enrolled participants are invited again by the next cron runs. Messages of the old rooms are not transferred. This cannot be undone.';
+$string['repair:done'] = 'Course rooms reset: {$a}. Cron creates the new rooms and invites the participants; this takes one or two runs.';
+$string['repair:error'] = 'The homeserver could not be checked, nothing was changed. {$a}';
+$string['settings:repairheading'] = 'Maintenance';
+$string['settings:repairheading_desc'] = 'After the Matrix homeserver was replaced or renamed, the course rooms stored in Moodle no longer exist: <a href="{$a}">recreate missing course rooms</a>.';
+$string['eventroomreset'] = 'Course chat room reset';
+$string['repair:pending'] = 'Course rooms waiting to be created by cron: {$a}.';

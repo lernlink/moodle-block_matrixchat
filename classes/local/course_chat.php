@@ -693,24 +693,37 @@ class course_chat {
     /**
      * Run a callback with the user's access token, making sure the user is in the room.
      *
-     * A rejected token is discarded and the call is retried once.
+     * A rejected token is discarded and the call is retried once. This covers the membership check too:
+     * it is the first request of a session, so a cached token that the homeserver no longer accepts
+     * (sessions revoked by an admin, homeserver replaced) is noticed there.
      *
      * @param callable $callback Receives the token.
      * @return mixed The callback result.
      * @throws chat_exception
      */
     protected function call_as_user(callable $callback) {
-        $token = $this->get_user_token();
-        $this->ensure_membership($token);
         try {
-            return $callback($token);
+            return $this->call_with_token($callback);
         } catch (matrix_api_exception $e) {
             if (!$e->is_unknown_token()) {
                 throw $e;
             }
             $this->get_token_manager()->invalidate((int) $this->user->id);
-            return $callback($this->get_user_token());
+            return $this->call_with_token($callback);
         }
+    }
+
+    /**
+     * Get the user's token, check the room membership and run the callback.
+     *
+     * @param callable $callback Receives the token.
+     * @return mixed The callback result.
+     * @throws chat_exception
+     */
+    protected function call_with_token(callable $callback) {
+        $token = $this->get_user_token();
+        $this->ensure_membership($token);
+        return $callback($token);
     }
 
     /**

@@ -261,6 +261,36 @@ final class course_chat_test extends \advanced_testcase {
     }
 
     /**
+     * A token rejected by the first request of a session (the membership check) is replaced as well.
+     */
+    public function test_token_refresh_during_membership_check(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $this->mock_matrix([
+            $this->json(200, ['access_token' => 'stale-token']),
+            $this->json(401, ['errcode' => 'M_UNKNOWN_TOKEN', 'error' => 'Invalid access token passed.']),
+            $this->json(200, ['access_token' => 'fresh-token']),
+            $this->json(200, ['joined_rooms' => [self::ROOM_A]]),
+            $this->not_encrypted(),
+            $this->json(200, ['event_id' => '$sent']),
+        ]);
+
+        $eventid = course_chat::for_course($course->id, $student)->send_text('Hello', 'txn1');
+
+        $this->assertSame('$sent', $eventid);
+        $this->assertSame('Bearer stale-token', $this->history[1]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer admin-token', $this->history[2]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer fresh-token', $this->history[3]['request']->getHeaderLine('Authorization'));
+        $this->assertSame('Bearer fresh-token', $this->history[5]['request']->getHeaderLine('Authorization'));
+    }
+
+    /**
      * Sending validates the body and the capability.
      */
     public function test_send_text_validation(): void {

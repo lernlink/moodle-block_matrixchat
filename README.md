@@ -33,6 +33,13 @@ Moodle talks to the homeserver on the user's behalf.
   homeserver's rate limits (Synapse admin API `override_ratelimit`). Moodle
   invites all participants of a course with this account, which can exceed
   the default limits when many users are enrolled at once.
+- Recommended: `default_room_version: "11"` in the Synapse configuration.
+  In rooms of version 12 the Matrix provider of Moodle 4.5 (checked with
+  4.5.15) fails to remove the last moderator of a room: the teacher who is
+  unenrolled, or everybody when the communication of a course is switched
+  off, stays a member of the room and the ad hoc task fails again and again
+  (`"users": [] is not of type 'object'`). The block itself works with both
+  room versions.
 
 ## Installation
 
@@ -62,6 +69,34 @@ settings*.
 Course backup, restore and copy (course templates) carry the block along but
 not the communication setting: switch on the room in every new course. Until
 then the block is hidden from participants.
+
+### Replacing or renaming the homeserver
+
+A Synapse server cannot change its server name; a new name means a new, empty
+server. Moodle does not notice this by itself:
+
+- User accounts recover: when a user is added to a room, Moodle does not find
+  the stored Matrix ID on the new server and creates the account again, named
+  after the Moodle username at that moment.
+- Course rooms do not recover. Moodle keeps the room ID of the old server;
+  saving the communication settings again, or switching the communication off
+  and on, fails with "Room not found", and the ad hoc tasks of these courses
+  fail on every cron run. New courses work.
+
+For courses that already had a room, open *Site administration > Plugins >
+Blocks > Matrix course chat: recreate missing rooms* (also linked at the
+bottom of the plugin settings) after you have entered the new server URL and
+admin token in the Matrix provider settings. The page asks the homeserver
+which of the stored course rooms it knows and lists the courses whose room is
+missing. After a confirmation Moodle forgets these room IDs, drops the failing
+ad hoc tasks of these courses and, on the next cron runs, creates new rooms
+and invites all enrolled participants. Rooms that exist on the homeserver are
+never touched, and nothing is changed when the homeserver cannot be asked, so
+the page is safe to open at any time. The messages of the old rooms are not
+transferred. Only course rooms are handled, not group rooms.
+
+A Matrix ID is built once from the Moodle username and is not changed when
+the username changes later; the chat keeps working with the old ID.
 
 ## What users see
 
@@ -225,6 +260,9 @@ restore do not include chat content.
   server fetches the event and refuses anything that is not a plain text
   message sent by the user. Nobody can edit the messages of others, not even
   moderators (Matrix itself ignores such edits).
+- The maintenance page `repair.php` needs `moodle/site:config`; the reset
+  itself needs the session key and a confirmation, asks the homeserver again
+  and only resets rooms that the homeserver reports as unknown.
 - Deleting a message of somebody else needs `block/matrixchat:deleteany` in
   Moodle and a sufficient power level in the Matrix room; the server checks
   the sender of the event, the browser only decides which buttons to show.

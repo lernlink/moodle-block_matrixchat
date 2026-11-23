@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0 (2026-11-23), replaced homeserver
+
+- New admin page *Site administration > Plugins > Blocks > Matrix course
+  chat: recreate missing rooms* (`repair.php`, also linked from the plugin
+  settings), for the time after the Matrix homeserver was replaced or renamed.
+  It asks the homeserver which of the course rooms stored in Moodle it knows
+  and lists the courses whose room is missing. After a confirmation Moodle
+  forgets these room IDs, drops the failing communication tasks and creates
+  new rooms with all enrolled participants on the next cron runs. Rooms that
+  exist on the homeserver are never touched, and nothing is changed when the
+  homeserver cannot be asked. Needs `moodle/site:config`; every reset is
+  logged with the event `\block_matrixchat\event\room_reset`.
+- A cached user token that the homeserver no longer accepts is now replaced
+  on the first request of a session too. Before, the chat showed an error
+  until the cached token expired (up to the token lifetime) or the caches
+  were purged, for example after an admin had revoked the sessions or the
+  homeserver had been replaced.
+- Fixed: the plugin settings page (and the page with new settings shown
+  after an installation in the browser) failed with "Call to a member
+  function out() on string" because of the file types setting.
+- README: recommend room version 11 on the homeserver and describe what
+  happens when the homeserver is replaced or renamed.
+
 ## 0.6.0 (2026-11-20), editing own messages
 
 - Own text messages can be edited. The action bar of an own message has a

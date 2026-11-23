@@ -24,6 +24,14 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+// Maintenance page, shown next to the settings in the admin tree.
+$ADMIN->add('blocksettings', new admin_externalpage(
+    'block_matrixchat_repair',
+    get_string('repair:menu', 'block_matrixchat'),
+    new moodle_url('/blocks/matrixchat/repair.php'),
+    'moodle/site:config',
+));
+
 if ($ADMIN->fulltree) {
     $providerurl = new moodle_url('/admin/settings.php', ['section' => 'communicationsettingmatrix']);
     $settings->add(new admin_setting_heading(
@@ -77,10 +85,11 @@ if ($ADMIN->fulltree) {
         get_max_upload_sizes($CFG->maxbytes),
     ));
 
+    // This setting needs lang_string objects: core calls out() on the name when it renders the field.
     $settings->add(new admin_setting_filetypes(
         'block_matrixchat/allowedfiletypes',
-        get_string('settings:allowedfiletypes', 'block_matrixchat'),
-        get_string('settings:allowedfiletypes_desc', 'block_matrixchat'),
+        new lang_string('settings:allowedfiletypes', 'block_matrixchat'),
+        new lang_string('settings:allowedfiletypes_desc', 'block_matrixchat'),
         \block_matrixchat\local\upload_manager::DEFAULT_FILETYPES,
     ));
 
@@ -103,5 +112,12 @@ if ($ADMIN->fulltree) {
         get_string('settings:tokenlifetime_desc', 'block_matrixchat'),
         24,
         PARAM_INT,
+    ));
+
+    $repairurl = new moodle_url('/blocks/matrixchat/repair.php');
+    $settings->add(new admin_setting_heading(
+        'block_matrixchat/repairheading',
+        get_string('settings:repairheading', 'block_matrixchat'),
+        get_string('settings:repairheading_desc', 'block_matrixchat', $repairurl->out()),
     ));
 }

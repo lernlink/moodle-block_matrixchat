@@ -183,3 +183,22 @@ $string['editingmessage'] = 'Nachricht wird bearbeitet';
 $string['canceledit'] = 'Bearbeiten abbrechen';
 $string['saveedit'] = 'Änderungen speichern';
 $string['error:noteditable'] = 'Sie können nur eigene Textnachrichten bearbeiten.';
+
+// 0.7.0: recreate course rooms after the homeserver was replaced.
+$string['repair:menu'] = 'Matrix-Kurschat: fehlende Räume neu anlegen';
+$string['repair:title'] = 'Fehlende Kursräume neu anlegen';
+$string['repair:intro'] = 'Verwenden Sie diese Seite, nachdem der Matrix-Homeserver ersetzt oder umbenannt wurde. Moodle kennt dann noch die Raum-IDs des alten Servers: Die Chats dieser Kurse funktionieren nicht mehr und ihre Kommunikationsaufgaben schlagen fehl. Die Seite fragt den Homeserver, welche der gespeicherten Kursräume er kennt. Räume, die auf dem Homeserver vorhanden sind, werden nie verändert.';
+$string['repair:notavailable'] = 'Das Kommunikationssubsystem oder der Matrix-Anbieter ist nicht konfiguriert.';
+$string['repair:norooms'] = 'Noch kein Kurs hat einen Matrix-Raum.';
+$string['repair:summary'] = 'In Moodle gespeicherte Kursräume: {$a->total}. Davon fehlen auf {$a->server}: {$a->missing}.';
+$string['repair:nothing'] = 'Alle gespeicherten Kursräume sind auf dem Homeserver vorhanden. Es ist nichts zu tun.';
+$string['repair:missingheading'] = 'Kurse, deren Raum fehlt';
+$string['repair:inactive'] = '{$a} (Kommunikation ausgeschaltet)';
+$string['repair:button'] = 'Fehlende Räume neu anlegen ({$a})';
+$string['repair:confirm'] = 'Betroffene Kurse: {$a->missing}. Moodle vergisst die gespeicherten Raum-IDs dieser Kurse und legt auf {$a->server} neue, leere Räume an. Alle eingeschriebenen Personen werden mit den nächsten Cron-Läufen erneut eingeladen. Nachrichten der alten Räume werden nicht übernommen. Dies kann nicht rückgängig gemacht werden.';
+$string['repair:done'] = 'Zurückgesetzte Kursräume: {$a}. Cron legt die neuen Räume an und lädt die Teilnehmer/innen ein; das dauert ein bis zwei Läufe.';
+$string['repair:error'] = 'Der Homeserver konnte nicht geprüft werden, es wurde nichts geändert. {$a}';
+$string['settings:repairheading'] = 'Wartung';
+$string['settings:repairheading_desc'] = 'Nachdem der Matrix-Homeserver ersetzt oder umbenannt wurde, existieren die in Moodle gespeicherten Kursräume nicht mehr: <a href="{$a}">fehlende Kursräume neu anlegen</a>.';
+$string['eventroomreset'] = 'Kurschat-Raum zurückgesetzt';
+$string['repair:pending'] = 'Kursräume, die Cron noch anlegen muss: {$a}.';

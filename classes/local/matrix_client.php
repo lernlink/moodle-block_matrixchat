@@ -455,6 +455,47 @@ class matrix_client {
     }
 
     /**
+     * Number of rooms the homeserver knows (Synapse admin API).
+     *
+     * Used as a check that the admin API answers with this token before single rooms are looked up.
+     *
+     * @param string $admintoken Access token of a server admin.
+     * @return int
+     * @throws chat_exception When the admin API is not usable.
+     */
+    public function admin_count_rooms(string $admintoken): int {
+        $path = '/_synapse/admin/v1/rooms';
+        $data = $this->request('GET', $path, $admintoken, ['limit' => 1]);
+        if (!isset($data['total_rooms']) || !is_numeric($data['total_rooms'])) {
+            throw new matrix_api_exception(200, 'HTTP_200', 'Unexpected response of the room list', 'GET ' . $path);
+        }
+        return (int) $data['total_rooms'];
+    }
+
+    /**
+     * Whether the homeserver knows a room (Synapse admin API).
+     *
+     * Only the explicit answer "room not found" counts as missing; every other error is passed on, so
+     * that an unreachable server or a rejected token is never mistaken for a missing room.
+     *
+     * @param string $admintoken Access token of a server admin.
+     * @param string $roomid The room id.
+     * @return bool
+     * @throws chat_exception
+     */
+    public function admin_room_exists(string $admintoken, string $roomid): bool {
+        try {
+            $this->request('GET', '/_synapse/admin/v1/rooms/' . rawurlencode($roomid), $admintoken);
+        } catch (matrix_api_exception $e) {
+            if ($e->httpstatus === 404 && $e->errcode === self::ERRCODE_NOT_FOUND) {
+                return false;
+            }
+            throw $e;
+        }
+        return true;
+    }
+
+    /**
      * Perform a request and decode the JSON response.
      *
      * @param string $method HTTP method.
