@@ -202,3 +202,6 @@ $string['settings:repairheading'] = 'Wartung';
 $string['settings:repairheading_desc'] = 'Nachdem der Matrix-Homeserver ersetzt oder umbenannt wurde, existieren die in Moodle gespeicherten Kursräume nicht mehr: <a href="{$a}">fehlende Kursräume neu anlegen</a>.';
 $string['eventroomreset'] = 'Kurschat-Raum zurückgesetzt';
 $string['repair:pending'] = 'Kursräume, die Cron noch anlegen muss: {$a}.';
+
+// 0.7.2: settings link while the communication subsystem is disabled.
+$string['settings:communicationheading_disabled'] = 'Der Block verwendet die Homeserver-URL und das Admin-Zugriffstoken des Matrix-Kommunikationsanbieters. Das Kommunikationssubsystem ist noch nicht aktiviert: Aktivieren Sie es in den <a href="{$a}">experimentellen Einstellungen</a> und konfigurieren Sie danach den Matrix-Anbieter.';

@@ -33,11 +33,19 @@ $ADMIN->add('blocksettings', new admin_externalpage(
 ));
 
 if ($ADMIN->fulltree) {
-    $providerurl = new moodle_url('/admin/settings.php', ['section' => 'communicationsettingmatrix']);
+    // Core adds the settings page of a communication provider (section "type_name") only while the
+    // communication subsystem is enabled; without it the link goes to the page that enables it.
+    if (\core_communication\api::is_available()) {
+        $providerurl = new moodle_url('/admin/settings.php', ['section' => 'communication_matrix']);
+        $connectiondesc = get_string('settings:communicationheading_desc', 'block_matrixchat', $providerurl->out());
+    } else {
+        $experimentalurl = new moodle_url('/admin/settings.php', ['section' => 'experimentalsettings']);
+        $connectiondesc = get_string('settings:communicationheading_disabled', 'block_matrixchat', $experimentalurl->out());
+    }
     $settings->add(new admin_setting_heading(
         'block_matrixchat/communicationheading',
         get_string('settings:communicationheading', 'block_matrixchat'),
-        get_string('settings:communicationheading_desc', 'block_matrixchat', $providerurl->out()),
+        $connectiondesc,
     ));
 
     $settings->add(new admin_setting_configtext(

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 (2026-11-24), settings link
+
+- Fixed: the link to the Matrix communication provider on the plugin
+  settings page led to "Section error!" (wrong section name). While the
+  communication subsystem is disabled, core has no such page; the settings
+  then say so and link to the experimental settings that enable it.
+
 ## 0.7.1 (2026-11-24), newest message in view
 
 - The block keeps clear of the buttons that Moodle and themes pin to the

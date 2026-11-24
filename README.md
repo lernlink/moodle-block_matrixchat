@@ -15,7 +15,7 @@ Moodle talks to the homeserver on the user's behalf.
 - Moodle 4.5 LTS (branch `MOODLE_405_STABLE`), PHP 8.1 to 8.3. Moodle 5.x is not
   supported yet.
 - The communication subsystem enabled (*Site administration > Development >
-  Experimental > Enable communication subsystem*) and the Matrix provider
+  Experimental > Enable communication providers*) and the Matrix provider
   configured (homeserver URL, admin access token, Element URL).
 - A **Synapse** homeserver. The block obtains per-user access tokens through
   the Synapse admin API (`POST /_synapse/admin/v1/users/{id}/login`), which
