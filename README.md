@@ -133,9 +133,10 @@ messages of other participants too (capability `block/matrixchat:deleteany`,
 see "Moderation"). Reactions are shown as pills under the message; clicking
 your own removes it. The chat always opens at the end of the newest message and stays there while
 images load; scrolling up releases it. An "Unread messages" line marks where
-the messages of others start that you have not seen yet. They count as read
-once the newest message has been on screen, with the block itself in view;
-your own messages are never unread.
+the messages of others start that you have not seen yet; it disappears ten
+seconds after it has been on screen. The messages count as read once the
+newest message has been on screen, with the block itself in view; your own
+messages are never unread.
 
 A scheduled task (every 10 minutes) notifies participants about new messages
 in course chats: one Moodle notification per course and run, never to the

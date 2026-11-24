@@ -52,6 +52,7 @@ const CLASSES = {
     HIGHLIGHT: 'block_matrixchat-message-highlight',
     EDITING: 'block_matrixchat-message-editing',
     QUOTE_MISSING: 'block_matrixchat-quote-missing',
+    LEAVING: 'block_matrixchat-unreadseparator-leaving',
 };
 
 /** Seconds within which messages of the same sender are grouped. */
@@ -59,6 +60,9 @@ const GROUP_WINDOW = 300;
 
 /** Pixels from the bottom within which the user counts as "at the bottom". */
 const BOTTOM_THRESHOLD = 40;
+
+/** Milliseconds the "unread messages" line takes to fade out; matches the transition in the stylesheet. */
+const FADE_DURATION = 400;
 
 /** Characters of a quoted excerpt built from the DOM. */
 const EXCERPT_LENGTH = 120;
@@ -82,6 +86,8 @@ export default class MessageList {
         this.canDelete = canDelete;
         this.canModerate = canModerate;
         this.knownIds = new Set();
+        /** @type {Set<string>} Event ids of own messages still shown as rendered in the browser, without actions. */
+        this.provisional = new Set();
         /** @type {Map<string, Object>} Reactions by reaction event id. */
         this.reactions = new Map();
         /** @type {Set<string>} Event ids known to be deleted. */
@@ -196,6 +202,28 @@ export default class MessageList {
      */
     has(eventId) {
         return this.knownIds.has(eventId);
+    }
+
+    /**
+     * Whether a sent message still waits for its version from the server (with actions and the server time).
+     *
+     * @param {string} eventId
+     * @returns {boolean}
+     */
+    isProvisional(eventId) {
+        return this.provisional.has(eventId);
+    }
+
+    /**
+     * Forget all messages, before the log is filled again.
+     */
+    reset() {
+        this.container.innerHTML = '';
+        this.knownIds.clear();
+        this.provisional.clear();
+        this.texts.clear();
+        this.reactions.clear();
+        this.redacted.clear();
     }
 
     /**
@@ -335,6 +363,35 @@ export default class MessageList {
     }
 
     /**
+     * Fade out and remove the "unread messages" line, keeping the messages on screen where they are.
+     *
+     * @returns {Promise<void>}
+     */
+    async removeUnreadSeparator() {
+        const separator = this.container.querySelector(SELECTORS.UNREAD);
+        if (!separator) {
+            return;
+        }
+        separator.classList.add(CLASSES.LEAVING);
+        await new Promise((resolve) => setTimeout(resolve, FADE_DURATION));
+        if (!separator.isConnected) {
+            return;
+        }
+        // The message after the line must not move when the line is above the visible part of the log.
+        let anchor = separator.nextElementSibling;
+        while (anchor && !anchor.matches(SELECTORS.MESSAGE)) {
+            anchor = anchor.nextElementSibling;
+        }
+        const above = separator.getBoundingClientRect().bottom <= this.log.getBoundingClientRect().top;
+        const before = anchor ? anchor.getBoundingClientRect().top : 0;
+        separator.remove();
+        if (above && anchor && !this.pinned) {
+            // Zero where the browser has anchored the scroll position itself.
+            this.log.scrollTop += anchor.getBoundingClientRect().top - before;
+        }
+    }
+
+    /**
      * Event id of the newest confirmed message, or null.
      *
      * @returns {string|null}
@@ -377,12 +434,16 @@ export default class MessageList {
         const added = Array.from(fragment.querySelectorAll(SELECTORS.MESSAGE));
         element.replaceWith(fragment);
         this.knownIds.delete(localId);
+        this.provisional.delete(localId);
         this.knownIds.add(message.id);
         await this.afterInsert(added);
     }
 
     /**
-     * Replace a locally rendered message by its confirmed version.
+     * Give a locally rendered message its event id once the homeserver has accepted it.
+     *
+     * The message stays as rendered in the browser, without actions, until the next poll brings the
+     * version of the server: see isProvisional() and replace().
      *
      * @param {string} localId
      * @param {string} eventId
@@ -392,14 +453,28 @@ export default class MessageList {
         if (!element) {
             return;
         }
+        this.knownIds.delete(localId);
+        const server = this.find(eventId);
+        if (server) {
+            // A poll was faster than the answer to sending and has added the version of the server already.
+            let next = element.nextElementSibling;
+            while (next && !next.matches(SELECTORS.MESSAGE)) {
+                next = next.nextElementSibling;
+            }
+            if (next === server) {
+                server.classList.toggle(CLASSES.GROUPED, element.classList.contains(CLASSES.GROUPED));
+            }
+            element.remove();
+            return;
+        }
         element.dataset.eventid = eventId;
-        element.classList.remove(CLASSES.SENDING, CLASSES.FAILED);
+        element.classList.remove(CLASSES.SENDING, CLASSES.UPLOADING, CLASSES.FAILED);
         const status = element.querySelector(SELECTORS.STATUS);
         if (status) {
             status.innerHTML = '';
         }
-        this.knownIds.delete(localId);
         this.knownIds.add(eventId);
+        this.provisional.add(eventId);
     }
 
     /**

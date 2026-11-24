@@ -68,6 +68,9 @@ const SELECTORS = {
 /** Milliseconds to wait before sending a read marker. */
 const READ_MARKER_DELAY = 1500;
 
+/** Milliseconds the "unread messages" line stays once the user has seen it. */
+const UNREAD_LINE_LIFETIME = 10000;
+
 /** Error codes that describe a permanent state rather than a transient failure. */
 const PERMANENT_ERRORS = {
     'error:notconfigured': {state: 'notconfigured', type: 'info'},
@@ -110,6 +113,10 @@ class Chat {
         this.markTimer = null;
         /** @type {boolean} Whether the message area is on screen; without it nothing counts as read. */
         this.inViewport = true;
+        /** The "unread messages" line: its observer, whether it is on screen and the timer that removes it. */
+        this.unreadObserver = null;
+        this.unreadOnScreen = false;
+        this.unreadTimer = null;
         this.lightbox = new Lightbox(this.log);
         this.poller = new Poller(() => this.poll(), {interval: config.pollInterval * 1000});
 
@@ -149,6 +156,7 @@ class Chat {
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 this.scheduleMarkRead();
+                this.checkUnreadLine();
             }
         });
 
@@ -237,15 +245,12 @@ class Chat {
             this.readMarker = result.readmarker || null;
 
             this.clearState();
-            this.list.container.innerHTML = '';
-            this.list.knownIds.clear();
-            this.list.reactions.clear();
-            this.list.redacted.clear();
+            this.list.reset();
             await this.list.applyRedactions(result.redactions);
             await this.list.append(result.messages);
             await this.list.applyReactions(result.reactions);
             // The chat always opens at the newest message; the line shows where the unread ones start.
-            await this.list.insertUnreadSeparator(this.readMarker);
+            this.watchUnreadLine(await this.list.insertUnreadSeparator(this.readMarker));
             this.list.scrollToBottom();
             if (!result.messages.length) {
                 await this.showState('nomessages', 'secondary');
@@ -345,8 +350,10 @@ class Chat {
                 confirmed = true;
                 continue;
             }
-            if (message.txnid && this.list.has(message.id)) {
-                // Confirmed by send_message before the poll: swap in the server version for the correct time label.
+            if (this.list.isProvisional(message.id)) {
+                // Confirmed by send_message before the poll: swap in the server version, which has the
+                // actions (reply, edit, delete) and the correct time label. Not every homeserver returns
+                // the transaction id, so this must not depend on it.
                 await this.list.replace(message.id, message);
                 confirmed = true;
                 continue;
@@ -368,6 +375,50 @@ class Chat {
         } else {
             this.showNewMessages();
         }
+    }
+
+    /**
+     * Remove the "unread messages" line some seconds after the user has seen it.
+     *
+     * Seen means: most of the line is on screen while the browser tab is in front. From then on the
+     * countdown runs, also when the line is scrolled away. Not the whole line is asked for, because at
+     * the very edge of the log a fraction of a pixel may be cut off.
+     *
+     * @param {HTMLElement|null} separator The line, or null when there is none.
+     */
+    watchUnreadLine(separator) {
+        if (this.unreadObserver) {
+            this.unreadObserver.disconnect();
+            this.unreadObserver = null;
+        }
+        if (this.unreadTimer !== null) {
+            clearTimeout(this.unreadTimer);
+            this.unreadTimer = null;
+        }
+        this.unreadOnScreen = false;
+        if (!separator || !('IntersectionObserver' in window)) {
+            return;
+        }
+        this.unreadObserver = new IntersectionObserver((entries) => {
+            this.unreadOnScreen = entries[entries.length - 1].isIntersecting;
+            this.checkUnreadLine();
+        }, {threshold: 0.75});
+        this.unreadObserver.observe(separator);
+    }
+
+    /**
+     * Start the countdown of the "unread messages" line if the user can see it now.
+     */
+    checkUnreadLine() {
+        if (!this.unreadObserver || !this.unreadOnScreen || document.hidden) {
+            return;
+        }
+        this.unreadObserver.disconnect();
+        this.unreadObserver = null;
+        this.unreadTimer = setTimeout(() => {
+            this.unreadTimer = null;
+            this.list.removeUnreadSeparator();
+        }, UNREAD_LINE_LIFETIME);
     }
 
     /**

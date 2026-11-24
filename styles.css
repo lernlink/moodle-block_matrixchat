@@ -237,6 +237,11 @@
 .block_matrixchat-unreadseparator {
     padding: 0.25rem 1rem;
     color: var(--bs-danger, var(--danger, #ca3120));
+    transition: opacity 0.4s ease;
+}
+
+.block_matrixchat-unreadseparator-leaving {
+    opacity: 0;
 }
 
 .block_matrixchat-unreadline {

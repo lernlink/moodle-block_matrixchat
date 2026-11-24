@@ -92,10 +92,20 @@ export default class Composer {
         this.input.addEventListener('keydown', (event) => this.handleKeydown(event));
         if (this.emojiContainer) {
             document.addEventListener('click', (event) => this.handleDocumentClick(event));
+            // The buttons of the core picker have no type, so inside a form they are submit buttons:
+            // choosing an emoji or a category would send the message. Enter in the search field would
+            // do the same through the first of these buttons.
+            this.emojiContainer.addEventListener('click', (event) => {
+                if (event.target.closest('button')) {
+                    event.preventDefault();
+                }
+            });
             this.emojiContainer.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape') {
                     this.hideEmojiPicker();
                     this.input.focus();
+                } else if (event.key === 'Enter' && event.target.closest('input')) {
+                    event.preventDefault();
                 }
             });
         }

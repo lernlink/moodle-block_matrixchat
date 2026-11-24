@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.3 (2026-11-24), emoji picker, actions on new messages
+
+- Fixed: choosing an emoji for a message that already had text sent the
+  message at once, so nothing could be typed after the emoji. The same
+  happened when switching the emoji category or pressing Enter in the emoji
+  search. The emoji is now inserted at the cursor and the input keeps the
+  focus; the message is sent only with Enter or the send button.
+- Fixed: a message one had just sent got its actions (react, reply, edit,
+  delete) only after the page was reloaded. The block waited for the
+  transaction id to swap in the version of the homeserver, and the homeserver
+  did not return it. The swap now happens with the next poll, right after
+  sending, without the transaction id. A freshly uploaded image gets its real
+  address the same way.
+- The "Unread messages" line disappears ten seconds after the user has seen
+  it: the line has to be on screen while the browser tab is in front. It
+  fades out, and the messages stay where they are.
+
 ## 0.7.2 (2026-11-24), settings link
 
 - Fixed: the link to the Matrix communication provider on the plugin
