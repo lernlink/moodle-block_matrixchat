@@ -43,6 +43,7 @@ const SELECTORS = {
 };
 
 const CLASSES = {
+    OWN: 'block_matrixchat-message-own',
     GROUPED: 'block_matrixchat-message-grouped',
     SENDING: 'block_matrixchat-message-sending',
     UPLOADING: 'block_matrixchat-message-uploading',
@@ -85,15 +86,63 @@ export default class MessageList {
         this.reactions = new Map();
         /** @type {Set<string>} Event ids known to be deleted. */
         this.redacted = new Set();
+        /** @type {boolean} Whether the newest message is kept in view while the content changes its height. */
+        this.pinned = true;
+        this.lastTop = 0;
+        this.followBottom();
+    }
+
+    /**
+     * Keep the end of the newest message in view while the user has not scrolled away from it.
+     *
+     * The height of the log changes after the chat scrolled: images load late (also lazily, when the
+     * block comes into the viewport), fonts arrive, the composer grows. Without this the newest message
+     * slides out of view. Only scrolling up releases the pin, growing content never does.
+     */
+    followBottom() {
+        this.log.addEventListener('scroll', () => {
+            const top = this.log.scrollTop;
+            if (this.isAtBottom()) {
+                this.pinned = true;
+            } else if (top < this.lastTop) {
+                this.pinned = false;
+            }
+            this.lastTop = top;
+        }, {passive: true});
+
+        const restore = () => {
+            if (this.pinned && !this.isAtBottom(0)) {
+                this.log.scrollTop = this.log.scrollHeight;
+                this.lastTop = this.log.scrollTop;
+            }
+        };
+        if ('ResizeObserver' in window) {
+            const observer = new ResizeObserver(restore);
+            observer.observe(this.log);
+            observer.observe(this.container);
+        } else {
+            // Load events do not bubble, so listen in the capture phase.
+            this.log.addEventListener('load', restore, true);
+        }
+    }
+
+    /**
+     * Whether the chat keeps the newest message in view (the user has not scrolled up).
+     *
+     * @returns {boolean}
+     */
+    isPinned() {
+        return this.pinned || this.isAtBottom();
     }
 
     /**
      * Whether the log is scrolled to (or near) the bottom.
      *
+     * @param {number} [threshold] Distance from the bottom in pixels that still counts.
      * @returns {boolean}
      */
-    isAtBottom() {
-        return this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight <= BOTTOM_THRESHOLD;
+    isAtBottom(threshold = BOTTOM_THRESHOLD) {
+        return this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight <= threshold;
     }
 
     /**
@@ -120,7 +169,11 @@ export default class MessageList {
      * @param {boolean} smooth Whether to scroll smoothly (a jump the user asked for).
      */
     scrollToBottom(smooth = false) {
+        this.pinned = true;
         this.setScroll(this.log.scrollHeight, smooth);
+        if (!smooth) {
+            this.lastTop = this.log.scrollTop;
+        }
     }
 
     /**
@@ -130,6 +183,8 @@ export default class MessageList {
      * @param {boolean} smooth Whether to scroll smoothly (a jump the user asked for).
      */
     scrollTo(element, smooth = false) {
+        // A jump away from the newest message: do not pull the view back when content grows.
+        this.pinned = false;
         this.setScroll(Math.max(0, element.offsetTop - this.log.offsetTop - 8), smooth);
     }
 
@@ -245,10 +300,11 @@ export default class MessageList {
     }
 
     /**
-     * Insert the "unread messages" line before the first message after an event.
+     * Insert the "unread messages" line before the first message of somebody else after an event.
      *
-     * When the event is not shown (it is older than the loaded page) the line
-     * goes before the first message.
+     * When the event is not shown (it is older than the loaded page) the search starts at the first
+     * message. The user's own messages are never unread: the line skips them, and there is no line
+     * when nothing but own messages follows.
      *
      * @param {string|null} afterEventId Event id the user has read up to.
      * @returns {Promise<HTMLElement|null>} The separator, or null when everything is read.
@@ -258,16 +314,13 @@ export default class MessageList {
         if (existing) {
             existing.remove();
         }
-        let target = null;
-        const marker = afterEventId ? this.find(afterEventId) : null;
-        if (marker) {
-            let next = marker.nextElementSibling;
-            while (next && !next.matches(SELECTORS.MESSAGE)) {
-                next = next.nextElementSibling;
-            }
-            target = next;
-        } else if (afterEventId) {
-            target = this.firstMessageElement();
+        if (!afterEventId) {
+            return null;
+        }
+        const marker = this.find(afterEventId);
+        let target = marker ? marker.nextElementSibling : this.firstMessageElement();
+        while (target && (!target.matches(SELECTORS.MESSAGE) || target.classList.contains(CLASSES.OWN))) {
+            target = target.nextElementSibling;
         }
         if (!target) {
             return null;

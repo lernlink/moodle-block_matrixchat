@@ -37,6 +37,7 @@ import Composer from './composer';
 import MessageList from './messagelist';
 import Uploader from './uploader';
 import Lightbox from './lightbox';
+import SafeArea from './safearea';
 
 const SELECTORS = {
     LOG: '[data-region="log"]',
@@ -107,6 +108,8 @@ class Chat {
         this.readMarker = null;
         this.lastMarked = null;
         this.markTimer = null;
+        /** @type {boolean} Whether the message area is on screen; without it nothing counts as read. */
+        this.inViewport = true;
         this.lightbox = new Lightbox(this.log);
         this.poller = new Poller(() => this.poll(), {interval: config.pollInterval * 1000});
 
@@ -148,6 +151,18 @@ class Chat {
                 this.scheduleMarkRead();
             }
         });
+
+        if ('IntersectionObserver' in window) {
+            // The chat opens at the newest message even when the block is further down the page:
+            // the messages are read once the user has scrolled to it, not when the page loads.
+            this.inViewport = false;
+            new IntersectionObserver((entries) => {
+                this.inViewport = entries[entries.length - 1].isIntersecting;
+                if (this.inViewport) {
+                    this.scheduleMarkRead();
+                }
+            }, {threshold: 0.5}).observe(this.log);
+        }
 
         const sentinel = this.root.querySelector(SELECTORS.SENTINEL);
         if (sentinel && 'IntersectionObserver' in window) {
@@ -229,12 +244,9 @@ class Chat {
             await this.list.applyRedactions(result.redactions);
             await this.list.append(result.messages);
             await this.list.applyReactions(result.reactions);
-            const unread = await this.list.insertUnreadSeparator(this.readMarker);
-            if (unread) {
-                this.list.scrollTo(unread);
-            } else {
-                this.list.scrollToBottom();
-            }
+            // The chat always opens at the newest message; the line shows where the unread ones start.
+            await this.list.insertUnreadSeparator(this.readMarker);
+            this.list.scrollToBottom();
             if (!result.messages.length) {
                 await this.showState('nomessages', 'secondary');
             }
@@ -321,19 +333,22 @@ class Chat {
         if (!messages.length) {
             return;
         }
-        const atBottom = this.list.isAtBottom();
+        const atBottom = this.list.isPinned();
         const fresh = [];
+        let confirmed = false;
         for (const message of messages) {
             // A message of ours that is still shown as "sending": swap in the server version.
             const local = message.txnid ? this.pending.get(message.txnid) : null;
             if (local) {
                 await this.list.replace(local.localId, message);
                 this.pending.delete(message.txnid);
+                confirmed = true;
                 continue;
             }
             if (message.txnid && this.list.has(message.id)) {
                 // Confirmed by send_message before the poll: swap in the server version for the correct time label.
                 await this.list.replace(message.id, message);
+                confirmed = true;
                 continue;
             }
             fresh.push(message);
@@ -341,6 +356,10 @@ class Chat {
         this.clearState();
         const added = await this.list.append(fresh);
         if (!added.length) {
+            if (confirmed) {
+                // An own message got its event id: it is the newest one the user has read.
+                this.scheduleMarkRead();
+            }
             return;
         }
         if (atBottom || fresh.every((message) => message.isown)) {
@@ -370,7 +389,7 @@ class Chat {
      * @returns {Promise<void>}
      */
     async markRead() {
-        if (document.hidden || !this.list.isAtBottom()) {
+        if (document.hidden || !this.inViewport || !this.list.isAtBottom()) {
             return;
         }
         const eventId = this.list.lastConfirmedEventId();
@@ -502,6 +521,8 @@ class Chat {
             if (this.pending.has(txnId)) {
                 this.list.confirm(entry.localId, result.eventid);
                 this.pending.delete(txnId);
+                // The own message has its event id now: it is the newest one the user has read.
+                this.scheduleMarkRead();
             }
             this.poller.resetBackoff();
             this.poller.pollNow();
@@ -898,6 +919,8 @@ export const init = (config) => {
         return;
     }
     root.dataset.initialised = '1';
+    // The whole block, not only the chat inside it, keeps clear of the buttons pinned to the window corner.
+    new SafeArea(root.closest('.block') || root).start();
     const chat = new Chat(root, config);
     chat.load();
 };

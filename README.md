@@ -131,8 +131,11 @@ a Matrix app (bold, lists, mentions) is edited in that app, because an edit
 from the block would drop the formatting. Course instructors can delete the
 messages of other participants too (capability `block/matrixchat:deleteany`,
 see "Moderation"). Reactions are shown as pills under the message; clicking
-your own removes it. On opening the chat an "Unread messages" line marks where
-you left off, and a read receipt is sent once the newest message is on screen.
+your own removes it. The chat always opens at the end of the newest message and stays there while
+images load; scrolling up releases it. An "Unread messages" line marks where
+the messages of others start that you have not seen yet. They count as read
+once the newest message has been on screen, with the block itself in view;
+your own messages are never unread.
 
 A scheduled task (every 10 minutes) notifies participants about new messages
 in course chats: one Moodle notification per course and run, never to the
@@ -167,6 +170,12 @@ The block is a CSS container: below 600 px of block width it uses the narrow
 layout (side regions), above that the wide layout (content regions, e.g.
 Boost Union "content upper/lower" or "outside" regions). The Boost Union
 course header region is not supported.
+
+Moodle and themes pin buttons to the bottom corner of the window (footer
+help, the link to the communication room, "back to top"). Where the content
+reaches the edge of the window, the block ends before these buttons instead
+of lying under them: it gets a margin as wide as the overlap, on any theme
+and window width, and none when there is no overlap.
 
 Colours come from Bootstrap CSS variables (`--bs-primary`,
 `--bs-border-color`, `--bs-body-bg`, with Bootstrap 4 fallbacks), so theme

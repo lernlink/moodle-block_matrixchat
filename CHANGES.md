@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.1 (2026-11-24), newest message in view
+
+- The block keeps clear of the buttons that Moodle and themes pin to the
+  bottom corner of the window (footer help, link to the communication room,
+  "back to top"). In layouts where the content reaches the edge of the
+  window these buttons covered the send button. The block now ends before
+  them, by exactly the width of the overlap; without an overlap nothing
+  changes. No setting is needed.
+- The chat always opens at the end of the newest message. Before, it opened
+  at the "Unread messages" line, which could be anywhere in the history.
+- The newest message stays in view when the content grows after the chat was
+  scrolled: images that finish loading (also lazily, when the block comes
+  into the viewport), a growing input, a resized window. Scrolling up
+  releases this, so reading older messages is not interrupted.
+- Own messages are never unread: the read marker moves on when an own message
+  is confirmed, and the "Unread messages" line skips own messages. Before,
+  the line appeared above one's own last messages after almost every reload.
+- Messages count as read only while the message area is on screen, not when
+  the page loads with the block further down.
+
 ## 0.7.0 (2026-11-23), replaced homeserver
 
 - New admin page *Site administration > Plugins > Blocks > Matrix course
