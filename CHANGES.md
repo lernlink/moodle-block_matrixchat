@@ -2,6 +2,9 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-14 - Wide layout: the frame of the chat has the same distance to
+  the card of the block on all sides. The hidden block title no longer
+  leaves extra space above the chat.
 - 2026-12-14 - Narrow layout (block drawer, side regions): the chat no longer
   draws a frame of its own inside the card of the block and uses the full
   width of the block. The wide layout keeps its frame.

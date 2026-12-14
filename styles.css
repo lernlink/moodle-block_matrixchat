@@ -984,6 +984,13 @@ html.block_matrixchat-viewer-open {
         border: 0;
     }
 
+    /* The hidden title leaves an empty block header. Unless it holds the block controls (edit mode), take back the
+       space Moodle puts between the header and the content, so that the frame of the chat is equally far from
+       the card on all sides. */
+    .block_matrixchat-container .block-header:not(:has(.block-controls > *)) {
+        margin-bottom: -1rem;
+    }
+
     .block_matrixchat-chat {
         --block_matrixchat-inset: 1rem;
         border: 1px solid var(--block_matrixchat-border);
