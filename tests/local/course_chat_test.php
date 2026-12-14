@@ -500,6 +500,35 @@ final class course_chat_test extends \advanced_testcase {
     }
 
     /**
+     * Messages of the same second keep the order of the room, although the history arrives newest first.
+     */
+    public function test_fetch_history_order_within_a_second(): void {
+        $this->resetAfterTest();
+        $this->configure_matrix();
+        $course = $this->create_course_with_room(self::ROOM_A);
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->set_matrix_userid($student, '@student:example.org');
+        $this->setUser($student);
+
+        $reply = $this->text_event('$reply', '@student:example.org', 'Me', 1700000060, [
+            'm.relates_to' => ['m.in_reply_to' => ['event_id' => '$question']],
+        ]);
+        $this->mock_matrix(array_merge($this->session_responses(self::ROOM_A), [
+            $this->json(200, ['chunk' => [
+                $this->text_event('$later', '@student:example.org', 'Later', 1700000120),
+                $reply,
+                $this->text_event('$question', '@student:example.org', 'Who comes?', 1700000060),
+                $this->text_event('$first', '@student:example.org', 'First', 1700000000),
+            ], 'start' => 's', 'end' => 'e']),
+            $this->json(200, ['joined' => []]),
+        ]));
+
+        $page = course_chat::for_course($course->id, $student)->fetch_history(null);
+        $this->assertSame(['$first', '$question', '$reply', '$later'], array_column($page['messages'], 'id'));
+    }
+
+    /**
      * Updates are fetched forwards from the cursor and the cursor advances.
      */
     public function test_fetch_updates(): void {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.4 (2026-12-14), order of messages
+
+- Fixed: messages sent within the same second were shown in reverse order
+  when the history was loaded, so a quick reply could stand above the message
+  it answers. New messages arriving while the chat was open were not
+  affected.
+
 ## 0.7.3 (2026-11-24), emoji picker, actions on new messages
 
 - Fixed: choosing an emoji for a message that already had text sent the
