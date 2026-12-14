@@ -53,6 +53,8 @@ export default class SafeArea {
         this.element = element;
         /** @type {HTMLElement[]} Fixed links and buttons of the page. */
         this.buttons = [];
+        /** @type {HTMLElement|null} The fixed element the block lives in, such as the block drawer. */
+        this.overlay = null;
         this.offsets = {left: 0, right: 0};
         this.frame = null;
     }
@@ -88,6 +90,13 @@ export default class SafeArea {
         this.buttons = Array.from(document.querySelectorAll(CANDIDATES)).filter((element) => {
             return window.getComputedStyle(element).position === 'fixed' && !element.closest(IGNORED);
         });
+        this.overlay = null;
+        for (let parent = this.element.parentElement; parent; parent = parent.parentElement) {
+            if (window.getComputedStyle(parent).position === 'fixed') {
+                this.overlay = parent;
+                break;
+            }
+        }
     }
 
     /**
@@ -101,6 +110,22 @@ export default class SafeArea {
             this.frame = null;
             this.update();
         });
+    }
+
+    /**
+     * Whether a pinned button lies under the fixed element the block lives in.
+     *
+     * On a small screen the block drawer slides over the page and over its pinned buttons.
+     *
+     * @param {DOMRect} box Position of the button in the window.
+     * @returns {boolean}
+     */
+    isCovered(box) {
+        if (!this.overlay) {
+            return false;
+        }
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return top !== null && this.overlay.contains(top);
     }
 
     /**
@@ -122,6 +147,10 @@ export default class SafeArea {
             const isButton = box.width > 0 && box.height > 0 && box.width <= MAX_BUTTON_SIZE && box.height <= MAX_BUTTON_SIZE;
             // Only buttons in the lower half of the window: that is where the composer ends up.
             if (!isButton || box.top < window.innerHeight / 2 || box.right <= left || box.left >= right) {
+                return;
+            }
+            // A drawer that slides over the page hides the buttons: nothing to keep clear of then.
+            if (this.isCovered(box)) {
                 return;
             }
             if (box.left + box.width / 2 > left + width / 2) {

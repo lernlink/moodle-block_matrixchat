@@ -24,18 +24,18 @@
     --block_matrixchat-icon: var(--bs-secondary-color);
     /* Strong ease-out: motion starts at once and settles softly. */
     --block_matrixchat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    /* Space between the edge of the chat and its content. In the narrow layout the card of the block is the
+       frame and the chat uses its full width; the wide layout below draws a frame of its own. */
+    --block_matrixchat-inset: 0rem;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--block_matrixchat-border);
-    border-radius: 0.25rem;
-    background: var(--bs-body-bg);
     color: inherit;
 }
 
 /* Header. */
 .block_matrixchat-header {
     gap: 0.75rem;
-    padding: 0.75rem 1rem;
+    padding: 0 var(--block_matrixchat-inset) 0.75rem;
     border-bottom: 1px solid var(--block_matrixchat-border);
 }
 
@@ -87,7 +87,7 @@
 }
 
 .block_matrixchat-dateseparator {
-    padding: 0.75rem 1rem 0.25rem;
+    padding: 0.75rem var(--block_matrixchat-inset) 0.25rem;
 }
 
 .block_matrixchat-dateline {
@@ -99,7 +99,8 @@
 .block_matrixchat-message {
     display: flex;
     gap: 0.75rem;
-    padding: 0.5rem 1rem;
+    /* Room on the right for the rounded band of the body and for the scrollbar. */
+    padding: 0.5rem max(var(--block_matrixchat-inset), 0.5rem) 0.5rem var(--block_matrixchat-inset);
     min-width: 0;
     overflow-wrap: anywhere;
 }
@@ -200,7 +201,7 @@
 }
 
 .block_matrixchat-state {
-    margin: 0.5rem 1rem;
+    margin: 0.5rem var(--block_matrixchat-inset);
 }
 
 /* Attachments. */
@@ -214,7 +215,8 @@
 }
 
 .block_matrixchat-media-file {
-    gap: 0.25rem;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
     padding: 0.375rem 0.5rem;
     border: 1px solid var(--block_matrixchat-border);
     border-radius: 0.5rem;
@@ -225,8 +227,15 @@
     margin: 0;
 }
 
+/* A long file name wraps; the size stays in one piece and moves to a line of its own when there is no room. */
 .block_matrixchat-filename {
+    min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.block_matrixchat-filesize {
+    flex: none;
+    white-space: nowrap;
 }
 
 .block_matrixchat-message-uploading {
@@ -235,7 +244,7 @@
 
 /* Unread marker. */
 .block_matrixchat-unreadseparator {
-    padding: 0.25rem 1rem;
+    padding: 0.25rem var(--block_matrixchat-inset);
     color: var(--bs-danger);
     transition: opacity 0.4s ease;
 }
@@ -464,7 +473,7 @@
 /* Composer. */
 .block_matrixchat-composer {
     border-top: 1px solid var(--block_matrixchat-border);
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0 0;
 }
 
 /* One row: expand toggle, textarea, emoji, attach, send. The buttons stay on the last line of the text. */
@@ -973,6 +982,21 @@ html.block_matrixchat-viewer-open {
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
         border: 0;
+    }
+
+    .block_matrixchat-chat {
+        --block_matrixchat-inset: 1rem;
+        border: 1px solid var(--block_matrixchat-border);
+        border-radius: 0.25rem;
+        background: var(--bs-body-bg);
+    }
+
+    .block_matrixchat-header {
+        padding-top: 0.75rem;
+    }
+
+    .block_matrixchat-composer {
+        padding: 0.5rem 0.75rem;
     }
 
     .block_matrixchat-message {

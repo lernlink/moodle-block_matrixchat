@@ -2,6 +2,14 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-14 - Narrow layout (block drawer, side regions): the chat no longer
+  draws a frame of its own inside the card of the block and uses the full
+  width of the block. The wide layout keeps its frame.
+- 2026-12-14 - Fixed: on a small screen the block in the block drawer was
+  narrower than the other blocks. It kept clear of the buttons that Moodle
+  pins to the corner of the window although the drawer covers them.
+- 2026-12-14 - The size of an attached file is no longer broken in the middle
+  when the block is narrow.
 - 2026-12-14 - README: the need for a Synapse homeserver is stated at the
   top.
 - 2026-12-14 - Fixed: messages sent within the same second were shown in
