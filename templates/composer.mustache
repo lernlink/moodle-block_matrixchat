@@ -47,14 +47,14 @@
         <input type="file" class="d-none" data-region="file-input" tabindex="-1" aria-hidden="true"{{#uploadaccept}} accept="{{uploadaccept}}"{{/uploadaccept}}>
     {{/uploadenabled}}
     <div class="block_matrixchat-replybar d-none" data-region="reply-bar">
-        <span class="block_matrixchat-replylabel small text-muted text-truncate" data-region="reply-label"></span>
-        <button type="button" class="btn btn-link btn-sm p-0 ml-2 ms-2" data-action="cancel-reply"
+        <span class="block_matrixchat-replylabel small text-body-secondary text-truncate" data-region="reply-label"></span>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-2" data-action="cancel-reply"
                 aria-label="{{#str}} cancelreply, block_matrixchat {{/str}}" title="{{#str}} cancelreply, block_matrixchat {{/str}}">
             <i class="icon fa fa-xmark fa-fw" aria-hidden="true"></i>
         </button>
     </div>
     <div class="block_matrixchat-composerrow">
-        <label for="{{uniqid}}_input" class="sr-only visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
+        <label for="{{uniqid}}_input" class="visually-hidden">{{#str}} composerplaceholder, block_matrixchat {{/str}}</label>
         <textarea id="{{uniqid}}_input" class="block_matrixchat-input" data-region="input" rows="1" enterkeyhint="send"
                   maxlength="{{maxlength}}" placeholder="{{#str}} composerplaceholder, block_matrixchat {{/str}}"></textarea>
         {{#emojienabled}}

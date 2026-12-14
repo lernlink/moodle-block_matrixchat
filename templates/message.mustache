@@ -77,19 +77,19 @@
     </div>
     <div class="block_matrixchat-bubble min-w-0 flex-grow-1">
         <div class="block_matrixchat-meta small">
-            <span class="block_matrixchat-sendername font-weight-bold fw-bold">{{sender.name}}</span>
-            <time class="block_matrixchat-time text-muted" datetime="{{datetime}}" title="{{fulltimelabel}}">{{timelabel}}</time>
+            <span class="block_matrixchat-sendername fw-bold">{{sender.name}}</span>
+            <time class="block_matrixchat-time text-body-secondary" datetime="{{datetime}}" title="{{fulltimelabel}}">{{timelabel}}</time>
         </div>
         {{#replyto}}
             <button type="button" class="block_matrixchat-quote{{^replyquote}} block_matrixchat-quote-missing{{/replyquote}}"
                     data-region="quote" data-action="jump-to" data-target="{{replyto}}"
                     aria-label="{{#str}} jumptomessage, block_matrixchat {{/str}}">
                 {{#replyquote}}
-                    <span class="block_matrixchat-quotename font-weight-bold fw-bold">{{name}}</span>
+                    <span class="block_matrixchat-quotename fw-bold">{{name}}</span>
                     <span class="block_matrixchat-quoteexcerpt">{{excerpt}}</span>
                 {{/replyquote}}
                 {{^replyquote}}
-                    <span class="block_matrixchat-quoteexcerpt text-muted">{{#str}} quoteunavailable, block_matrixchat {{/str}}</span>
+                    <span class="block_matrixchat-quoteexcerpt text-body-secondary">{{#str}} quoteunavailable, block_matrixchat {{/str}}</span>
                 {{/replyquote}}
             </button>
         {{/replyto}}
@@ -108,14 +108,14 @@
                            download="{{name}}" aria-label="{{#str}} download, block_matrixchat, {{name}} {{/str}}">
                             {{#pix}} e/insert_file, core {{/pix}}
                             <span class="block_matrixchat-filename">{{name}}</span>
-                            {{#sizelabel}}<span class="block_matrixchat-filesize small text-muted ml-1 ms-1">({{sizelabel}})</span>{{/sizelabel}}
+                            {{#sizelabel}}<span class="block_matrixchat-filesize small text-body-secondary ms-1">({{sizelabel}})</span>{{/sizelabel}}
                         </a>
                     {{/isimage}}
                 {{/media}}
                 {{^media}}{{{html}}}{{/media}}
             {{/redacted}}
-            {{#redacted}}<em class="text-muted">{{#str}} messagedeleted, block_matrixchat {{/str}}</em>{{/redacted}}
-            {{#edited}}<span class="block_matrixchat-edited small text-muted"> {{#str}} edited, block_matrixchat {{/str}}</span>{{/edited}}
+            {{#redacted}}<em class="text-body-secondary">{{#str}} messagedeleted, block_matrixchat {{/str}}</em>{{/redacted}}
+            {{#edited}}<span class="block_matrixchat-edited small text-body-secondary"> {{#str}} edited, block_matrixchat {{/str}}</span>{{/edited}}
         </div>
         <div class="block_matrixchat-reactions" data-region="reactions"></div>
         {{#showactions}}
@@ -143,8 +143,8 @@
             </div>
         {{/showactions}}
         <div class="block_matrixchat-status small" data-region="status">
-            {{#sending}}<span class="text-muted">{{#str}} messagestate:sending, block_matrixchat {{/str}}</span>{{/sending}}
-            {{#uploading}}<span class="text-muted">{{#str}} messagestate:uploading, block_matrixchat {{/str}}</span>{{/uploading}}
+            {{#sending}}<span class="text-body-secondary">{{#str}} messagestate:sending, block_matrixchat {{/str}}</span>{{/sending}}
+            {{#uploading}}<span class="text-body-secondary">{{#str}} messagestate:uploading, block_matrixchat {{/str}}</span>{{/uploading}}
             {{#failed}}
                 <span class="text-danger">{{#str}} failedtosend, block_matrixchat {{/str}}</span>
                 <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="retry">{{#str}} retry, block_matrixchat {{/str}}</button>

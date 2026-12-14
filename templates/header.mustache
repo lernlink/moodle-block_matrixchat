@@ -18,7 +18,7 @@
     @template block_matrixchat/header
 
     Room header with avatar, name and member count. All tools live in the
-    composer, as in Element (client feedback).
+    composer, as in Element.
 
     Context variables required for this template:
     * roomname - Name of the room.
@@ -37,8 +37,8 @@
         {{#pix}} i/cohort, core {{/pix}}
     </div>
     <div class="block_matrixchat-roominfo flex-grow-1 min-w-0">
-        <div class="block_matrixchat-roomname font-weight-bold fw-bold text-truncate" data-region="roomname">{{roomname}}</div>
-        <div class="block_matrixchat-membercount small text-muted" data-region="membercount"></div>
+        <div class="block_matrixchat-roomname fw-bold text-truncate" data-region="roomname">{{roomname}}</div>
+        <div class="block_matrixchat-membercount small text-body-secondary" data-region="membercount"></div>
     </div>
     {{#shownotifytoggle}}
         <button type="button" class="btn btn-link block_matrixchat-notifytoggle p-1 flex-shrink-0" data-action="toggle-notifications"

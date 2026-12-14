@@ -1,12 +1,12 @@
 /* Course chat block (block_matrixchat).
  *
- * Colours come from Bootstrap CSS variables (Bootstrap 5 names first, Bootstrap 4
- * names as fallback) so that Boost Union branding and the Boost dark mode apply.
+ * Colours come from the Bootstrap 5 CSS variables of the theme, so that theme
+ * branding and the colour modes of Boost (light and dark) apply.
  * The block element is a CSS container; the layout switches at 600px of block
  * width, not viewport width.
  */
 
-/* Container queries are not known to the CSS validator shipped with Moodle 4.5. */
+/* Container queries are not known to the CSS validator shipped with Moodle. */
 /* stylelint-disable csstree/validator */
 .block_matrixchat-container {
     container-type: inline-size;
@@ -15,20 +15,20 @@
 /* stylelint-enable csstree/validator */
 
 .block_matrixchat-chat {
-    --block_matrixchat-border: var(--bs-border-color, #dee2e6);
-    --block_matrixchat-muted-bg: var(--bs-secondary-bg, var(--light, #f1f1f1));
-    --block_matrixchat-accent: var(--bs-primary, var(--primary, #0f6cbf));
+    --block_matrixchat-border: var(--bs-border-color);
+    --block_matrixchat-muted-bg: var(--bs-secondary-bg);
+    --block_matrixchat-accent: var(--bs-primary);
     /* Translucent overlay: darkens in the light theme, lightens in the Boost dark mode. */
-    --block_matrixchat-hover-bg: rgba(var(--bs-emphasis-color-rgb, 0, 0, 0), 0.05);
-    /* Grey of the icon buttons. Not --secondary: in Boost for Moodle 4.5 that is a pale grey with too little contrast. */
-    --block_matrixchat-icon: var(--bs-secondary-color, var(--gray, #6a737b));
+    --block_matrixchat-hover-bg: rgba(var(--bs-emphasis-color-rgb), 0.05);
+    /* Grey of the icon buttons. */
+    --block_matrixchat-icon: var(--bs-secondary-color);
     /* Strong ease-out: motion starts at once and settles softly. */
     --block_matrixchat-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--block_matrixchat-border);
     border-radius: 0.25rem;
-    background: var(--bs-body-bg, #fff);
+    background: var(--bs-body-bg);
     color: inherit;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .block_matrixchat-message-failed .block_matrixchat-bubble {
-    border-left: 3px solid var(--bs-danger, var(--danger, #ca3120));
+    border-left: 3px solid var(--bs-danger);
 }
 
 .block_matrixchat-status:empty {
@@ -236,7 +236,7 @@
 /* Unread marker. */
 .block_matrixchat-unreadseparator {
     padding: 0.25rem 1rem;
-    color: var(--bs-danger, var(--danger, #ca3120));
+    color: var(--bs-danger);
     transition: opacity 0.4s ease;
 }
 
@@ -305,7 +305,7 @@
     border-radius: 1rem;
     padding: 0 0.5rem;
     line-height: 1.5;
-    background: var(--bs-body-bg, #fff);
+    background: var(--bs-body-bg);
     color: inherit;
 }
 
@@ -363,10 +363,10 @@
     display: none;
     gap: 0.125rem;
     padding: 0.125rem;
-    background: var(--bs-body-bg, #fff);
+    background: var(--bs-body-bg);
     border: 1px solid var(--block_matrixchat-border);
     border-radius: 0.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--bs-box-shadow-sm);
 }
 
 /* Same size and grey as the composer buttons. */
@@ -389,7 +389,7 @@
 
 .block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:active,
 .block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:focus-visible {
-    color: var(--bs-danger, var(--danger, #ca3120));
+    color: var(--bs-danger);
 }
 
 .block_matrixchat-actions .icon {
@@ -422,7 +422,7 @@
     }
 
     .block_matrixchat-chat .block_matrixchat-actions .block_matrixchat-actionbutton-danger:hover {
-        color: var(--bs-danger, var(--danger, #ca3120));
+        color: var(--bs-danger);
     }
 }
 

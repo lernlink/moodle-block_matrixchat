@@ -767,7 +767,7 @@ export default class MessageList {
             quote.classList.remove(CLASSES.QUOTE_MISSING);
             quote.textContent = '';
             const name = document.createElement('span');
-            name.className = 'block_matrixchat-quotename font-weight-bold fw-bold';
+            name.className = 'block_matrixchat-quotename fw-bold';
             name.textContent = this.senderNameOf(target);
             const text = document.createElement('span');
             text.className = 'block_matrixchat-quoteexcerpt';
