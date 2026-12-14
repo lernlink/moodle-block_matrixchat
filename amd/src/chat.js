@@ -192,12 +192,53 @@ class Chat {
         const message = target.closest(SELECTORS.MESSAGE);
         const eventId = message ? message.dataset.eventid : null;
 
+        if (eventId && this.handleMessageAction(target, eventId)) {
+            return;
+        }
+        this.handleBlockAction(target, event);
+    }
+
+    /**
+     * The actions on one message: retry, reactions, reply, edit and delete.
+     *
+     * @param {HTMLElement} target The clicked element.
+     * @param {string} eventId Event id of the message the click was in.
+     * @returns {boolean} Whether the click was one of these actions.
+     */
+    handleMessageAction(target, eventId) {
+        if (target.closest(SELECTORS.RETRY_SEND)) {
+            this.retry(eventId);
+        } else if (target.closest(SELECTORS.TOGGLE_REACTION)) {
+            this.toggleReaction(eventId, target.closest(SELECTORS.TOGGLE_REACTION).dataset.key);
+        } else if (target.closest(SELECTORS.REACT) && this.composer) {
+            this.composer.pickEmoji((emoji) => this.react(eventId, emoji));
+        } else if (target.closest(SELECTORS.REPLY) && this.composer) {
+            const quote = this.list.quoteOf(eventId);
+            if (quote) {
+                this.composer.setReply(quote);
+            }
+        } else if (target.closest(SELECTORS.EDIT) && this.composer) {
+            this.startEdit(eventId);
+        } else if (target.closest(SELECTORS.DELETE)) {
+            this.confirmDelete(eventId);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * The actions that do not belong to one message: loading, notifications, the composer buttons,
+     * jumping to a quoted message and opening an image.
+     *
+     * @param {HTMLElement} target The clicked element.
+     * @param {MouseEvent} event
+     */
+    handleBlockAction(target, event) {
         if (target.closest(SELECTORS.RETRY_LOAD)) {
             this.load();
         } else if (target.closest(SELECTORS.TOGGLE_NOTIFICATIONS)) {
             this.toggleNotifications(target.closest(SELECTORS.TOGGLE_NOTIFICATIONS));
-        } else if (target.closest(SELECTORS.RETRY_SEND) && eventId) {
-            this.retry(eventId);
         } else if (target.closest(SELECTORS.NEW_MESSAGES)) {
             this.list.scrollToBottom(true);
             this.hideNewMessages();
@@ -205,19 +246,6 @@ class Chat {
             this.composer.toggleEmojiPicker();
         } else if (target.closest(SELECTORS.ATTACH) && this.uploader) {
             this.uploader.pick();
-        } else if (target.closest(SELECTORS.TOGGLE_REACTION) && eventId) {
-            this.toggleReaction(eventId, target.closest(SELECTORS.TOGGLE_REACTION).dataset.key);
-        } else if (target.closest(SELECTORS.REACT) && eventId && this.composer) {
-            this.composer.pickEmoji((emoji) => this.react(eventId, emoji));
-        } else if (target.closest(SELECTORS.REPLY) && eventId && this.composer) {
-            const quote = this.list.quoteOf(eventId);
-            if (quote) {
-                this.composer.setReply(quote);
-            }
-        } else if (target.closest(SELECTORS.EDIT) && eventId && this.composer) {
-            this.startEdit(eventId);
-        } else if (target.closest(SELECTORS.DELETE) && eventId) {
-            this.confirmDelete(eventId);
         } else if (target.closest(SELECTORS.JUMP_TO)) {
             this.jumpTo(target.closest(SELECTORS.JUMP_TO).dataset.target);
         } else if (target.closest(SELECTORS.IMAGE_LINK) && !event.ctrlKey && !event.metaKey && !event.shiftKey) {

@@ -39,6 +39,7 @@ class user_mapper {
      * Constructor.
      *
      * @param \context_course $context Course context, used for name display rules.
+     * @param bool $withavatars Whether to resolve avatar URLs (needs a page and theme, not available in cron).
      */
     public function __construct(
         /** @var \context_course Course context. */
