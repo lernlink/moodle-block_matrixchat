@@ -29,8 +29,8 @@ use block_matrixchat\matrix_test_helper_trait;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\local\media_manager
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\media_manager::class)]
 final class media_manager_test extends \advanced_testcase {
     use matrix_test_helper_trait;
 

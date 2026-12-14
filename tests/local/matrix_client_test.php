@@ -31,9 +31,9 @@ use GuzzleHttp\Psr7\Request;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\local\matrix_client
- * @covers     \block_matrixchat\local\matrix_api_exception
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\matrix_client::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\matrix_api_exception::class)]
 final class matrix_client_test extends \advanced_testcase {
     use matrix_test_helper_trait;
 

@@ -29,10 +29,10 @@ use block_matrixchat\matrix_test_helper_trait;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\local\course_chat
- * @covers     \block_matrixchat\local\room_resolver
- * @covers     \block_matrixchat\local\room
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\course_chat::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\room_resolver::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\room::class)]
 final class course_chat_test extends \advanced_testcase {
     use matrix_test_helper_trait;
 

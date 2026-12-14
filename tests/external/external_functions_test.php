@@ -32,16 +32,16 @@ use core_external\external_api;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\external\chat_function
- * @covers     \block_matrixchat\external\edit_message
- * @covers     \block_matrixchat\external\get_messages
- * @covers     \block_matrixchat\external\get_updates
- * @covers     \block_matrixchat\external\mark_read
- * @covers     \block_matrixchat\external\react
- * @covers     \block_matrixchat\external\redact_event
- * @covers     \block_matrixchat\external\send_message
- * @covers     \block_matrixchat\external\set_notifications
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\chat_function::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\edit_message::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\get_messages::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\get_updates::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\mark_read::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\react::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\redact_event::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\send_message::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\external\set_notifications::class)]
 final class external_functions_test extends \advanced_testcase {
     use matrix_test_helper_trait;
 

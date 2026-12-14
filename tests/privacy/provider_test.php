@@ -28,9 +28,9 @@ use core_privacy\local\request\writer;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\privacy\provider
- * @covers     \block_matrixchat\observer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\privacy\provider::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\observer::class)]
 final class provider_test extends \core_privacy\tests\provider_testcase {
     /**
      * The metadata declares the Matrix homeserver as an external location.
