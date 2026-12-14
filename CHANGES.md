@@ -2,6 +2,11 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-14 - README: the need for a Synapse homeserver is stated at the
+  top.
+- 2026-12-14 - Fixed: messages sent within the same second were shown in
+  reverse order when the history was loaded, so a quick reply could stand
+  above the message it answers.
 - 2026-12-14 - Documentation: `UPGRADE.md` lists the core files and the
   checks for the next Moodle release; README and integration notes describe
   Moodle 5.3.

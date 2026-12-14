@@ -6,6 +6,13 @@ It builds on Moodle's core communication subsystem with the Matrix provider
 (`communication_matrix`), which already creates one room per course and keeps
 the members in sync. No second chat infrastructure, no Element iframe.
 
+**The block needs a [Synapse](https://github.com/element-hq/synapse)
+homeserver.** It is not a chat server of its own: without a Synapse server
+that the Matrix provider of Moodle is connected to, the block shows a notice
+and nothing else. Other Matrix homeservers (Dendrite, Conduit and others) do
+not work, because the block relies on the admin API of Synapse. See
+"Requirements" below.
+
 Inside a course a user sees only the room of that course. The browser never
 learns the room id or any Matrix token; it talks to Moodle web services, and
 Moodle talks to the homeserver on the user's behalf.
@@ -23,9 +30,11 @@ Moodle talks to the homeserver on the user's behalf.
   name of the homeserver; and a homeserver with a private IP address or a
   port other than 80 and 443 must be allowed in *Site administration >
   General > Security > HTTP security*.
-- A **Synapse** homeserver. The block obtains per-user access tokens through
-  the Synapse admin API (`POST /_synapse/admin/v1/users/{id}/login`), which
-  other homeservers do not provide.
+- A **Synapse** homeserver that Moodle can reach, and an access token of a
+  Synapse server admin in the settings of the Matrix provider. The block
+  obtains per-user access tokens through the Synapse admin API
+  (`POST /_synapse/admin/v1/users/{id}/login`), which other homeservers do
+  not provide. Checked with Synapse 1.164.
 - Course rooms must not be end-to-end encrypted. The core provider does not
   encrypt them, but a homeserver setting
   (`encryption_enabled_by_default_for_room_type`) can. The block detects an
