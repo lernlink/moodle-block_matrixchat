@@ -156,7 +156,7 @@ $string['error:notownevent'] = 'You can only delete your own messages and reacti
 $string['error:moderationforbidden'] = 'The chat server does not allow you to delete messages of other participants yet. Moderator rights in the chat room are granted to roles with the capability communication/matrix:moderator; the change may take a few minutes.';
 $string['error:invalidreaction'] = 'Invalid reaction.';
 
-// Client feedback (0.4.0): moderation, notifications, encrypted rooms.
+// Moderation, notifications, encrypted rooms (0.4.0).
 $string['eventmessagedeleted'] = 'Chat message deleted';
 $string['notifytoggle'] = 'Notify me about new messages in this chat';
 $string['notificationson'] = 'You will be notified about new messages in this chat. Your notification preferences decide how (web, mobile app, e-mail).';

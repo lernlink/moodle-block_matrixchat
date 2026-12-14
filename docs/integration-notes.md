@@ -1,19 +1,20 @@
 # Integration notes: block_matrixchat and the Moodle Matrix provider
 
-Findings from the Moodle 4.5.15 source (`communication/`,
-`communication/provider/matrix/`) and from a local Synapse, checked on
-2026-10-29. These are the facts the implementation relies on. Re-verify the
-items marked *version-sensitive* when the client upgrades to Moodle 5.x.
+Findings from the Moodle source (`public/communication/`,
+`public/communication/provider/matrix/`) and from a local Synapse. First
+recorded for Moodle 4.5.15 on 2026-10-29, checked again for Moodle 5.3.2 on
+2026-12-14. These are the facts the implementation relies on; `UPGRADE.md`
+lists the core files to compare on every new Moodle release.
 
-## 1. Preconditions (SPEC section 3.7)
+## 1. Preconditions
 
 | # | Question | Finding |
 |---|----------|---------|
-| 1 | Is the homeserver Synapse with the admin API? | Confirmed by the client (November 2026): Synapse, admin API available. The local dev server is `matrixdotorg/synapse:latest`; `POST /_synapse/admin/v1/users/{userId}/login` works with the admin token the provider already stores. The block needs this endpoint: there is no standard Matrix way to act on behalf of a user without their password or an application service. Dendrite and Conduit do not offer it. |
-| 2 | Are course rooms end-to-end encrypted? | No. `communication_feature::create_chat_room()` calls `createRoom` with `preset: private_chat`, `visibility: private` and an empty `initial_state`, so no `m.room.encryption` event is set. Synapse's default `encryption_enabled_by_default_for_room_type` is `off`. If the client's Synapse sets it to `invite` or `all`, the rooms become encrypted and this block cannot read them. The client's E2EE status is still unclear, so the block checks it: the membership check reads `GET /rooms/{room}/state/m.room.encryption/` (404 = not encrypted) and refuses an encrypted room with `error:encrypted` before reading or sending anything (see 3.8). **The operator should still confirm the setting.** |
+| 1 | Is the homeserver Synapse with the admin API? | Required: Synapse with the admin API. The local dev server is `matrixdotorg/synapse:latest`; `POST /_synapse/admin/v1/users/{userId}/login` works with the admin token the provider already stores. The block needs this endpoint: there is no standard Matrix way to act on behalf of a user without their password or an application service. Dendrite and Conduit do not offer it. |
+| 2 | Are course rooms end-to-end encrypted? | No. `communication_feature::create_chat_room()` calls `createRoom` with `preset: private_chat`, `visibility: private` and an empty `initial_state`, so no `m.room.encryption` event is set. Synapse's default `encryption_enabled_by_default_for_room_type` is `off`. If a homeserver sets it to `invite` or `all`, the rooms become encrypted and this block cannot read them. The block therefore checks it: the membership check reads `GET /rooms/{room}/state/m.room.encryption/` (404 = not encrypted) and refuses an encrypted room with `error:encrypted` before reading or sending anything (see 3.8). **The operator should still confirm the setting.** |
 | 3 | Force join or invite? | **Invite.** `communication_feature::add_registered_matrix_user_to_room()` calls the Synapse admin endpoint `join` feature `invite_member_to_room_v1`, which invites. Users stay in membership state `invite` until a client joins. The block therefore accepts the invitation on first use: `GET /joined_rooms`, and if the course room is missing, `POST /join/{roomId}` with the user's token. The result is cached in the session for ten minutes. |
 | 4 | Where is the Matrix id stored? | Custom user profile field, shortname from `communication_matrix | matrixuserid_field` (default `matrixuserid`, category "Communication"), created by `matrix_user_manager::create_matrix_user_profile_fields()`. Read through `matrix_user_manager::get_matrixid_from_moodle()`. The field is hidden and locked. The block batches reverse lookups (Matrix id to user) with one query on `user_info_data`. |
-| 5 | Is the subsystem experimental in 4.5? | Yes: `enablecommunicationsubsystem` lives in *Development > Experimental* (`admin/settings/development.php`). It is off by default and must be enabled. `communication_feature::is_configured()` additionally requires homeserver URL, access token and Element URL to be set. *Version-sensitive:* check `moodledev.io` upgrade notes for 5.x before the client upgrade. |
+| 5 | Is the subsystem experimental? | Yes, in 4.5 and still in 5.3: `enablecommunicationsubsystem` lives in *Development > Experimental* (`admin/settings/development.php`). It is off by default and must be enabled. `communication_feature::is_configured()` additionally requires homeserver URL, access token and Element URL to be set. *Version-sensitive:* check the `moodledev.io` upgrade notes on every new Moodle release. |
 
 ## 2. Core API used
 
@@ -28,7 +29,7 @@ items marked *version-sensitive* when the client upgrades to Moodle 5.x.
 - Settings reused from the provider: `matrixhomeserverurl`, `matrixaccesstoken`.
   Nothing is duplicated in the block.
 - Group rooms (`groupcommunication` instance type) exist since 4.4 but are
-  not used by the block (Q6 default: course room only).
+  not used by the block (course room only).
 
 Core creates a user on the homeserver through the admin API with the Moodle
 username as localpart and the full name as display name
@@ -36,12 +37,12 @@ username as localpart and the full name as display name
 after enrolment, so a freshly enrolled user may have no Matrix id for a few
 minutes; the block shows "The chat is being set up" in that case.
 
-## 3. Deviations from SPEC section 3
+## 3. Design decisions
 
 ### 3.1 Updates use `/messages?dir=f`, not `/sync`
 
-The spec suggests `/sync` with a per-user `since` token cached in MUC. The
-implementation uses the pagination token of the newest page instead:
+The obvious choice would be `/sync` with a per-user `since` token cached in
+MUC. The implementation uses the pagination token of the newest page instead:
 
 - `get_messages` without a cursor returns `since` = the `start` token of the
   backwards page, which is the position of the newest event.
@@ -165,11 +166,5 @@ Create a course with the Matrix provider selected, enrol users and run
 accounts. Raise Synapse's `rc_*` rate limits for development.
 
 The AMD modules are built with Moodle's grunt
-(`node_modules/.bin/grunt amd --root=blocks/matrixchat` from the Moodle root);
+(`node_modules/.bin/grunt amd --root=public/blocks/matrixchat` from the Moodle root);
 grunt does not follow symlinked plugin directories.
-
-## 6. Open points for the client
-
-The client answered SPEC section 13 in November 2026. Still open: the
-operator's confirmation that course rooms are not encrypted (the block refuses
-encrypted rooms, see 3.8) and test access to the client's homeserver.

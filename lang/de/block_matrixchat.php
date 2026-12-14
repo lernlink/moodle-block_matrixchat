@@ -156,7 +156,7 @@ $string['error:notownevent'] = 'Sie können nur eigene Nachrichten und Reaktione
 $string['error:moderationforbidden'] = 'Der Chatserver erlaubt Ihnen noch nicht, Nachrichten anderer Teilnehmender zu löschen. Moderationsrechte im Chatraum erhalten Rollen mit der Fähigkeit communication/matrix:moderator; die Änderung kann einige Minuten dauern.';
 $string['error:invalidreaction'] = 'Ungültige Reaktion.';
 
-// Client feedback (0.4.0): moderation, notifications, encrypted rooms.
+// Moderation, notifications, encrypted rooms (0.4.0).
 $string['eventmessagedeleted'] = 'Chatnachricht gelöscht';
 $string['notifytoggle'] = 'Über neue Nachrichten in diesem Chat benachrichtigen';
 $string['notificationson'] = 'Sie werden über neue Nachrichten in diesem Chat benachrichtigt. Wie (Web, Mobile App, E-Mail), legen Ihre Mitteilungseinstellungen fest.';

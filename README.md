@@ -16,7 +16,13 @@ Moodle talks to the homeserver on the user's behalf.
   LTS use the branch `MOODLE_405_STABLE`.
 - The communication subsystem enabled (*Site administration > Development >
   Experimental > Enable communication providers*) and the Matrix provider
-  configured (homeserver URL, admin access token, Element URL).
+  configured (homeserver URL, admin access token, Element URL). Two things
+  the core provider needs, which are easy to miss: Moodle builds the Matrix
+  IDs from the provider's homeserver name, or from the host in the
+  homeserver URL when the name is empty, so one of them must be the server
+  name of the homeserver; and a homeserver with a private IP address or a
+  port other than 80 and 443 must be allowed in *Site administration >
+  General > Security > HTTP security*.
 - A **Synapse** homeserver. The block obtains per-user access tokens through
   the Synapse admin API (`POST /_synapse/admin/v1/users/{id}/login`), which
   other homeservers do not provide.
@@ -25,7 +31,7 @@ Moodle talks to the homeserver on the user's behalf.
   (`encryption_enabled_by_default_for_room_type`) can. The block detects an
   encrypted room and shows a notice instead of the chat.
 - Courses in group mode "No groups". With "Separate groups" or "Visible
-  groups" at course level, Moodle 4.5 creates one room per group and removes
+  groups" at course level, Moodle creates one room per group and removes
   all participants from the course room, so the block has no chat to show
   (participants get a "not a member of the room" error). Groups used only
   inside single activities are not affected.
@@ -34,8 +40,8 @@ Moodle talks to the homeserver on the user's behalf.
   invites all participants of a course with this account, which can exceed
   the default limits when many users are enrolled at once.
 - Recommended: `default_room_version: "11"` in the Synapse configuration.
-  In rooms of version 12 the Matrix provider of Moodle 4.5 (checked with
-  4.5.15) fails to remove the last moderator of a room: the teacher who is
+  In rooms of version 12 the Matrix provider of Moodle 5.3 (checked with
+  5.3.2) fails to remove the last moderator of a room: the teacher who is
   unenrolled, or everybody when the communication of a course is switched
   off, stays a member of the room and the ad hoc task fails again and again
   (`"users": [] is not of type 'object'`). The block itself works with both
@@ -43,8 +49,8 @@ Moodle talks to the homeserver on the user's behalf.
 
 ## Installation
 
-1. Copy or clone the plugin to `blocks/matrixchat` (or add it as a git
-   submodule).
+1. Copy or clone the plugin to `public/blocks/matrixchat` (or add it as a
+   git submodule).
 2. Visit *Site administration > Notifications* or run
    `php admin/cli/upgrade.php`.
 3. Check *Site administration > Plugins > Blocks > Course chat (Matrix)* for
@@ -178,9 +184,10 @@ reaches the edge of the window, the block ends before these buttons instead
 of lying under them: it gets a margin as wide as the overlap, on any theme
 and window width, and none when there is no overlap.
 
-Colours come from Bootstrap CSS variables (`--bs-primary`,
-`--bs-border-color`, `--bs-body-bg`, with Bootstrap 4 fallbacks), so theme
-branding and the Boost dark mode apply. All elements carry stable
+Colours come from the Bootstrap CSS variables of the theme (`--bs-primary`,
+`--bs-border-color`, `--bs-body-bg`, ...), so theme branding and the colour
+modes of Boost (light and dark) apply. Only the full screen image viewer is
+dark in both modes, like every photo viewer. All elements carry stable
 `block_matrixchat-*` classes for SCSS overrides.
 
 ## Capabilities
@@ -283,10 +290,10 @@ restore do not include chat content.
 
 ```
 # Code style
-phpcs --standard=moodle blocks/matrixchat
+phpcs --standard=moodle public/blocks/matrixchat
 
 # JavaScript (from the Moodle root)
-grunt amd --root=blocks/matrixchat
+grunt amd --root=public/blocks/matrixchat
 
 # Unit tests
 vendor/bin/phpunit --testsuite block_matrixchat_testsuite
@@ -297,12 +304,10 @@ vendor/bin/behat --config <behat.yml> --tags @block_matrixchat
 
 Unit tests mock the homeserver with Guzzle's `MockHandler`; see
 `tests/matrix_test_helper_trait.php`. `docs/integration-notes.md` records
-how the core provider behaves and how the local Synapse is set up;
-`docs/design-deviations.md` lists every difference from the Figma design.
+how the core provider behaves and how the local Synapse is set up.
 
 ## Not implemented
 
-- The "•••" menus of the design: hidden until their content is defined.
 - Threads.
 - End-to-end encrypted rooms: detected and refused, not supported.
 - Group rooms: not supported. The block needs the course room, which exists

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- 2026-12-14 - Documentation: `UPGRADE.md` lists the core files and the
+  checks for the next Moodle release; README and integration notes describe
+  Moodle 5.3.
+- 2026-12-14 - Tests: PHPUnit metadata as attributes instead of doc comments;
+  the CI runs on Moodle 5.3 with PHP 8.3 and 8.4.
+- 2026-12-14 - Fixed: on Moodle 5.3 the page "recreate missing rooms" did not
+  see the queued tasks that add or remove room members, because core changed
+  their custom data. It reads both forms now.
+- 2026-12-14 - Colours come from the Bootstrap 5 variables of the theme only,
+  so the block follows the light and the dark colour mode of Boost. The
+  Bootstrap 4 classes and fallbacks are gone; the image viewer stays dark in
+  both modes.
 - 2026-12-14 - Prepare compatibility for Moodle 5.3.
 
 ## 0.7.3 (2026-11-24), emoji picker, actions on new messages
@@ -128,7 +140,7 @@ keyboard.
   course room in group mode); how a course gets its room, also after a course
   copy; what arrives from other Matrix clients; rate limit recommendation.
 
-## 0.5.0 (2026-11-09), release candidate for the client test
+## 0.5.0 (2026-11-09), release candidate
 
 - Maturity RC. Supported: Moodle 4.5 LTS only (branch `MOODLE_405_STABLE`);
   Moodle 5.x is not supported yet.
@@ -154,7 +166,7 @@ keyboard.
 
 ## 0.4.0 (2026-11-09)
 
-Client feedback on the open questions and the UI proposals:
+Changes after the first review of the block:
 
 - Composer: one attach button for images and files instead of two; attach and
   emoji stay in the composer in every layout (no tools in the header any
@@ -188,7 +200,7 @@ Client feedback on the open questions and the UI proposals:
   New table `block_matrixchat_cursors`.
 - Lightbox for images instead of opening a new tab.
 - Composer layout: send button aligned with the input, "more" menu placeholder
-  next to it and in the header (empty until the client defines its content).
+  next to it and in the header (empty for now).
 - The message text is highlighted on hover and keyboard focus while the
   rounded action bar is shown; only date separators draw lines; the log no
   longer traps page scrolling at its edges.
