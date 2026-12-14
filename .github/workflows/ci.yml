@@ -3,7 +3,7 @@ name: Moodle Plugin CI
 on:
   push:
     branches:
-      - MOODLE_405_STABLE
+      - MOODLE_503_STABLE
   pull_request:
 
 permissions:
@@ -31,10 +31,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - php: '8.2'
-            moodle-branch: 'MOODLE_405_STABLE'
           - php: '8.3'
-            moodle-branch: 'MOODLE_405_STABLE'
+            moodle-branch: 'MOODLE_503_STABLE'
+          - php: '8.4'
+            moodle-branch: 'MOODLE_503_STABLE'
 
     steps:
       - name: Check out plugin
@@ -46,7 +46,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: pgsql, mbstring, sodium, gd, zip, xmlrpc, soap
+          extensions: pgsql, mbstring, sodium, gd, zip, soap
           ini-values: max_input_vars=5000
           coverage: none
 
