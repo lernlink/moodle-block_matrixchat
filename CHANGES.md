@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v5.3-r1 (2026-12-14), Moodle 5.3
 
 - 2026-12-14 - Documentation: `UPGRADE.md` lists the core files and the
   checks for the next Moodle release; README and integration notes describe
