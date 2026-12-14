@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 2026-12-14 - Prepare compatibility for Moodle 5.3.
+
 ## 0.7.3 (2026-11-24), emoji picker, actions on new messages
 
 - Fixed: choosing an emoji for a message that already had text sent the
