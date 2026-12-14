@@ -327,9 +327,14 @@ export default class Lightbox {
         }
         this.avatar.hidden = !avatar;
         this.avatarFallback.hidden = !!avatar;
-        this.time.dateTime = time ? time.dateTime : '';
-        // Date and time in the Moodle timezone of the user, as rendered by the server.
-        this.time.textContent = time ? (time.title || time.textContent).trim() : '';
+        this.time.replaceChildren();
+        if (time) {
+            const stamp = document.createElement('time');
+            stamp.dateTime = time.dateTime;
+            // Date and time in the Moodle timezone of the user, as rendered by the server.
+            stamp.textContent = (time.title || time.textContent).trim();
+            this.time.append(stamp);
+        }
 
         this.filename.textContent = link.dataset.name || '';
         this.filesize.textContent = link.dataset.size || '';

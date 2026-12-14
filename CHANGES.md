@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.5 (2026-12-14), reason of a refused upload, code quality
+
+- Fixed: when the server refused an uploaded file (file type not allowed,
+  file too large), the chat showed the HTTP status text ("OK") or a missing
+  string instead of the reason.
+- Code quality, no change in behaviour: the language strings are in
+  alphabetical order, two incomplete PHPDoc blocks are complete, the image
+  viewer no longer ships an empty `<time>` element and the JavaScript passes
+  ESLint without warnings, so the static checks of the Moodle Plugin CI pass.
+
 ## 0.7.4 (2026-12-14), order of messages
 
 - Fixed: messages sent within the same second were shown in reverse order

@@ -804,7 +804,12 @@ export default class MessageList {
         }
         const image = body.querySelector('img');
         const file = body.querySelector('.block_matrixchat-filename');
-        let text = image ? image.getAttribute('alt') : (file ? file.textContent : body.textContent);
+        let text = body.textContent;
+        if (image) {
+            text = image.getAttribute('alt');
+        } else if (file) {
+            text = file.textContent;
+        }
         text = (text || '').replace(/\s+/g, ' ').trim();
         return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH - 1)}…` : text;
     }
