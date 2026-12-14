@@ -33,9 +33,9 @@ use core_communication\task\update_room_task;
  * @category   test
  * @copyright  2026 lern.link GmbH | Vadym Nersesov <nersesov.vadim@gmail.com>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_matrixchat\local\room_repair
- * @covers     \block_matrixchat\event\room_reset
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\local\room_repair::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\block_matrixchat\event\room_reset::class)]
 final class room_repair_test extends \advanced_testcase {
     use matrix_test_helper_trait;
 
@@ -78,7 +78,8 @@ final class room_repair_test extends \advanced_testcase {
         $classes = [];
         foreach ($DB->get_records('task_adhoc') as $task) {
             $iscommunication = str_starts_with(ltrim($task->classname, '\\'), 'core_communication\\task\\');
-            if ($iscommunication && (int) (json_decode($task->customdata)->id ?? 0) === $commid) {
+            $data = json_decode($task->customdata);
+            if ($iscommunication && (int) ($data->commid ?? $data->id ?? 0) === $commid) {
                 $classes[] = ltrim($task->classname, '\\');
             }
         }
@@ -153,9 +154,9 @@ final class room_repair_test extends \advanced_testcase {
     /**
      * Answers that do not say "room not found" abort the scan instead of counting as missing rooms.
      *
-     * @dataProvider unusable_answers_provider
      * @param array $responses Status and body of the responses of the homeserver, in order.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unusable_answers_provider')]
     public function test_repair_changes_nothing_without_a_clear_answer(array $responses): void {
         global $DB;
         $this->resetAfterTest();
@@ -218,7 +219,7 @@ final class room_repair_test extends \advanced_testcase {
         $DB->insert_record('communication_user', ['commid' => $healthyid, 'userid' => $other->id, 'synced' => 1, 'deleted' => 0]);
         // Tasks that fail against the new server, one of them for the healthy course.
         \core_communication\task\remove_members_from_room::queue(processor::load_by_id($missingid));
-        add_members_to_room_task::queue(processor::load_by_id($healthyid));
+        update_room_task::queue(processor::load_by_id($healthyid));
 
         // The scan asks for the rooms in the order of the course names.
         $names = $DB->get_records_menu('course', null, 'fullname, id', 'id, fullname');
@@ -259,7 +260,7 @@ final class room_repair_test extends \advanced_testcase {
         // The course whose room exists is untouched.
         $this->assertSame(self::ROOM_B, $DB->get_field('matrix_room', 'roomid', ['commid' => $healthyid]));
         $this->assertEquals(1, $DB->get_field('communication_user', 'synced', ['commid' => $healthyid]));
-        $this->assertSame([add_members_to_room_task::class], $this->get_queued_tasks($healthyid));
+        $this->assertSame([update_room_task::class], $this->get_queued_tasks($healthyid));
 
         // The reset is logged for the course.
         $this->assertCount(1, $events);

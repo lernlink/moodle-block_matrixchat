@@ -218,8 +218,11 @@ class room_repair {
                 continue;
             }
             $data = json_decode((string) $record->customdata);
-            if (is_object($data) && isset($data->id)) {
-                $tasks[(int) $data->id][] = (int) $record->id;
+            // The tasks that add or remove members carry "commid" (and the user ids of one batch),
+            // all other tasks of the subsystem carry "id".
+            $commid = is_object($data) ? ($data->commid ?? $data->id ?? null) : null;
+            if ($commid !== null) {
+                $tasks[(int) $commid][] = (int) $record->id;
             }
         }
         $records->close();
