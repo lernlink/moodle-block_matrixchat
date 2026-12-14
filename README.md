@@ -1,6 +1,6 @@
 # Course chat block for Matrix (block_matrixchat)
 
-[![Moodle Plugin CI](https://github.com/lernlink/moodle-block_matrixchat/actions/workflows/moodle-plugin-ci.yml/badge.svg?branch=main)](https://github.com/lernlink/moodle-block_matrixchat/actions?query=workflow%3A%22Moodle+Plugin+CI%22+branch%3Amain)
+[![Moodle Plugin CI](https://github.com/lernlink/moodle-block_matrixchat/actions/workflows/moodle-plugin-ci.yml/badge.svg?branch=MOODLE_503_STABLE)](https://github.com/lernlink/moodle-block_matrixchat/actions?query=workflow%3A%22Moodle+Plugin+CI%22+branch%3AMOODLE_503_STABLE)
 
 A course page block that shows the Matrix room of the course inside Moodle:
 read the history, scroll back, send text messages, see new messages arrive.
