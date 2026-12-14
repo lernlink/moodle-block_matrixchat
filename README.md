@@ -1,5 +1,7 @@
 # Course chat block for Matrix (block_matrixchat)
 
+[![Moodle Plugin CI](https://github.com/lernlink/moodle-block_matrixchat/actions/workflows/moodle-plugin-ci.yml/badge.svg?branch=main)](https://github.com/lernlink/moodle-block_matrixchat/actions?query=workflow%3A%22Moodle+Plugin+CI%22+branch%3Amain)
+
 A course page block that shows the Matrix room of the course inside Moodle:
 read the history, scroll back, send text messages, see new messages arrive.
 It builds on Moodle's core communication subsystem with the Matrix provider
@@ -326,6 +328,22 @@ how the core provider behaves and how the local Synapse is set up.
 - Group rooms: not supported. The block needs the course room, which exists
   only without group mode (see "Requirements").
 
+## Plugin repositories
+
+The plugin is published in the Moodle Marketplace:
+https://marketplace.moodle.com/plugins/block_matrixchat
+
+The latest development version is on GitHub:
+https://github.com/lernlink/moodle-block_matrixchat
+
+## Bug and problem reports
+
+Please report bugs and problems on GitHub:
+https://github.com/lernlink/moodle-block_matrixchat/issues
+
+Feature proposals and pull requests are welcome there as well:
+https://github.com/lernlink/moodle-block_matrixchat/pulls
+
 ## License
 
-GNU GPL v3 or later. Copyright 2026 lern.link GmbH.
+GNU GPL v3 or later, see `COPYING.txt`. Copyright 2026 lern.link GmbH.

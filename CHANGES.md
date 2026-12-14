@@ -2,6 +2,9 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-14 - The source code is on GitHub now: the README links to the
+  repository and its issue tracker, the tests run with the reusable Moodle
+  Plugin CI workflow, `COPYING.txt` holds the licence text.
 - 2026-12-14 - Wide layout: the frame of the chat has the same distance to
   the card of the block on all sides. The hidden block title no longer
   leaves extra space above the chat.
