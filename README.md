@@ -64,7 +64,8 @@ Moodle talks to the homeserver on the user's behalf.
    `php admin/cli/upgrade.php`.
 3. Check *Site administration > Plugins > Blocks > Course chat (Matrix)* for
    the poll interval, page size, maximum message length, the position of own
-   messages, upload limits, notifications and token lifetime.
+   messages, room for pinned page buttons, upload limits, notifications and
+   token lifetime.
 4. In a course that uses the Matrix provider, turn editing on and add the
    block "Course chat (Matrix)". One instance per course.
 
@@ -189,9 +190,12 @@ course header region is not supported.
 
 Moodle and themes pin buttons to the bottom corner of the window (footer
 help, the link to the communication room, "back to top"). Where the content
-reaches the edge of the window, the block ends before these buttons instead
-of lying under them: it gets a margin as wide as the overlap, on any theme
-and window width, and none when there is no overlap.
+reaches the edge of the window, such a button can lie on top of the send
+button of the chat. With the admin setting "Make room for pinned page
+buttons" the block ends before these buttons instead: it gets a margin as
+wide as the overlap, on any theme and window width, and none when there is
+no overlap or when the block drawer covers the buttons. The setting is off
+by default, so the block is as wide as every other block.
 
 Colours come from the Bootstrap CSS variables of the theme (`--bs-primary`,
 `--bs-border-color`, `--bs-body-bg`, ...), so theme branding and the colour

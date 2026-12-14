@@ -79,6 +79,13 @@ if ($ADMIN->fulltree) {
         0,
     ));
 
+    $settings->add(new admin_setting_configcheckbox(
+        'block_matrixchat/avoidpagebuttons',
+        get_string('settings:avoidpagebuttons', 'block_matrixchat'),
+        get_string('settings:avoidpagebuttons_desc', 'block_matrixchat'),
+        0,
+    ));
+
     $settings->add(new admin_setting_heading(
         'block_matrixchat/uploadheading',
         get_string('settings:uploadheading', 'block_matrixchat'),

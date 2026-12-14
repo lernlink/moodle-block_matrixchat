@@ -960,6 +960,7 @@ class Chat {
  * @param {boolean} config.canDelete Whether the user may delete own messages.
  * @param {boolean} config.canModerate Whether the user may delete messages of others.
  * @param {Object} config.self The user as message sender: matrixid, userid, name, avatarurl.
+ * @param {boolean} config.avoidPageButtons Whether the block makes room for buttons pinned to the window corner.
  * @param {boolean} config.uploadEnabled
  * @param {string} config.uploadUrl
  * @param {number} config.maxUploadBytes
@@ -970,8 +971,10 @@ export const init = (config) => {
         return;
     }
     root.dataset.initialised = '1';
-    // The whole block, not only the chat inside it, keeps clear of the buttons pinned to the window corner.
-    new SafeArea(root.closest('.block') || root).start();
+    if (config.avoidPageButtons) {
+        // The whole block, not only the chat inside it, keeps clear of the buttons pinned to the window corner.
+        new SafeArea(root.closest('.block') || root).start();
+    }
     const chat = new Chat(root, config);
     chat.load();
 };

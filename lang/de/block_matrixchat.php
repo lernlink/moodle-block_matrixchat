@@ -38,6 +38,8 @@ $string['matrixchat:post'] = 'Nachrichten im Kurschat schreiben';
 $string['matrixchat:view'] = 'Kurschat anzeigen';
 
 // Admin settings.
+$string['settings:avoidpagebuttons'] = 'Platz für fixierte Schaltflächen der Seite lassen';
+$string['settings:avoidpagebuttons_desc'] = 'Moodle und manche Themes fixieren Schaltflächen in der unteren Ecke des Fensters: die Hilfe im Seitenfuß, den Link zum Kommunikationsraum, „Nach oben“. Liegt eine solche Schaltfläche über dem Chat, wird der Block auf dieser Seite schmaler, damit die Schaltfläche zum Senden frei bleibt. Nur einschalten, wenn diese Schaltflächen in Ihrem Theme den Chat verdecken. Standardmäßig ist der Block so breit wie jeder andere Block.';
 $string['settings:communicationheading'] = 'Matrix-Verbindung';
 $string['settings:communicationheading_desc'] = 'Der Block verwendet die Homeserver-URL und das Admin-Zugriffstoken des <a href="{$a}">Matrix-Kommunikationsanbieters</a>. Das Kommunikationssubsystem muss aktiviert sein und der Kurs muss den Matrix-Anbieter verwenden.';
 $string['settings:maxmessagelength'] = 'Maximale Nachrichtenlänge';

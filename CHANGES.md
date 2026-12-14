@@ -5,9 +5,14 @@
 - 2026-12-14 - Narrow layout (block drawer, side regions): the chat no longer
   draws a frame of its own inside the card of the block and uses the full
   width of the block. The wide layout keeps its frame.
+- 2026-12-14 - New admin setting "Make room for pinned page buttons", off by
+  default. Until now the block always got narrower where a button pinned to
+  the corner of the window (footer help, link to the communication room,
+  "back to top") lay on top of it. A site that relies on this has to turn
+  the setting on.
 - 2026-12-14 - Fixed: on a small screen the block in the block drawer was
-  narrower than the other blocks. It kept clear of the buttons that Moodle
-  pins to the corner of the window although the drawer covers them.
+  narrower than the other blocks. It kept clear of the pinned buttons
+  although the drawer covers them.
 - 2026-12-14 - The size of an attached file is no longer broken in the middle
   when the block is narrow.
 - 2026-12-14 - README: the need for a Synapse homeserver is stated at the

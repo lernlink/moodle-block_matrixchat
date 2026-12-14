@@ -38,6 +38,8 @@ $string['matrixchat:post'] = 'Post messages to the course chat';
 $string['matrixchat:view'] = 'View the course chat';
 
 // Admin settings.
+$string['settings:avoidpagebuttons'] = 'Make room for pinned page buttons';
+$string['settings:avoidpagebuttons_desc'] = 'Moodle and some themes pin buttons to the bottom corner of the window: the footer help, the link to the communication room, "back to top". Where such a button lies on top of the chat, the block gets narrower on that side, so that the send button stays free. Turn this on only if these buttons cover the chat in your theme. By default the block is as wide as every other block.';
 $string['settings:communicationheading'] = 'Matrix connection';
 $string['settings:communicationheading_desc'] = 'The block reuses the homeserver URL and the admin access token of the <a href="{$a}">Matrix communication provider</a>. The communication subsystem must be enabled and the course must use the Matrix provider.';
 $string['settings:maxmessagelength'] = 'Maximum message length';
