@@ -2,6 +2,13 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-14 - Fixed: when the server refused an uploaded file (file type
+  not allowed, file too large), the chat showed the HTTP status text ("OK")
+  or a missing string instead of the reason.
+- 2026-12-14 - Code quality, no change in behaviour: the language strings
+  are in alphabetical order, two incomplete PHPDoc blocks are complete, the
+  image viewer no longer ships an empty `<time>` element and the JavaScript
+  passes ESLint without warnings.
 - 2026-12-14 - The source code is on GitHub now: the README links to the
   repository and its issue tracker, the tests run with the reusable Moodle
   Plugin CI workflow, `COPYING.txt` holds the licence text.

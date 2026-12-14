@@ -318,6 +318,7 @@ class course_chat {
      *
      * @param string $body The message text.
      * @param string $txnid Client transaction id (alphanumeric, makes retries idempotent).
+     * @param string|null $replyto Event id of the message this one replies to, if any.
      * @return string The event id.
      * @throws chat_exception
      */

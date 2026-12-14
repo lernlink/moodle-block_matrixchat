@@ -26,6 +26,15 @@
 
 import Config from 'core/config';
 
+/**
+ * An error in the shape of the exceptions of core/ajax.
+ *
+ * @param {string} errorcode Error code, a string key of the plugin where one exists.
+ * @param {string} message Technical message, for the console.
+ * @returns {Error}
+ */
+const uploadError = (errorcode, message) => Object.assign(new Error(message), {errorcode});
+
 export default class Uploader {
     /**
      * @param {HTMLInputElement} input The hidden file input.
@@ -83,7 +92,7 @@ export default class Uploader {
         try {
             response = await fetch(this.uploadUrl, {method: 'POST', body, credentials: 'same-origin'});
         } catch (error) {
-            throw {errorcode: 'error:homeserverunreachable', message: error.message};
+            throw uploadError('error:homeserverunreachable', error.message);
         }
         let data = null;
         try {
@@ -92,10 +101,11 @@ export default class Uploader {
             data = null;
         }
         if (!response.ok || !data || data.error || !data.eventid) {
-            throw {
-                errorcode: (data && (data.errorcode || data.error)) || `http_${response.status}`,
-                message: (data && data.message) || response.statusText,
-            };
+            // An exception of Moodle arrives as {error: <message>, errorcode: <code>}.
+            throw uploadError(
+                (data && (data.errorcode || data.error)) || `http_${response.status}`,
+                (data && (data.message || data.error)) || response.statusText,
+            );
         }
         return data;
     }
