@@ -273,7 +273,9 @@ class course_chat {
             self::EVENT_FILTER,
         ));
 
-        return $this->get_formatter()->format_page($page['chunk']) + [
+        // A backwards page comes newest first. The formatter sorts by the second and keeps the order of
+        // its input for events of the same second, so hand them over oldest first, in the order of the room.
+        return $this->get_formatter()->format_page(array_reverse($page['chunk'])) + [
             // The start of the room is reached when a page comes back empty; the spec also allows
             // servers to omit "end" in that case.
             'before' => empty($page['chunk']) ? null : $page['end'],
