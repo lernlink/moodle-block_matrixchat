@@ -19,6 +19,7 @@
 require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
 
 use Behat\Gherkin\Node\TableNode;
+use Behat\Mink\Exception\ExpectationException;
 use communication_matrix\matrix_room;
 use communication_matrix\matrix_user_manager;
 use core_communication\processor;
@@ -89,5 +90,56 @@ class behat_block_matrixchat extends behat_base {
             $user = $DB->get_record('user', ['username' => $row['user']], '*', MUST_EXIST);
             matrix_user_manager::set_matrix_userid_in_moodle((int) $user->id, $row['matrixuserid']);
         }
+    }
+
+    /**
+     * Give the message area a height the way the resize handle of the browser does it:
+     * as a number of pixels in the style attribute of the element.
+     *
+     * @When I drag the message area of the chat to a height of :height pixels
+     * @param int $height Height in pixels.
+     */
+    public function i_drag_the_message_area_of_the_chat_to_a_height_of(int $height): void {
+        $this->execute_script(
+            "document.querySelector('.block_matrixchat [data-region=\"log\"]').style.height = '{$height}px';"
+        );
+        // The height is stored a moment after the last change.
+        $this->wait_for_pending_js();
+    }
+
+    /**
+     * Check the height of the message area.
+     *
+     * @Then the message area of the chat should be :height pixels high
+     * @param int $height Expected height in pixels.
+     */
+    public function the_message_area_of_the_chat_should_be_high(int $height): void {
+        $this->spin(
+            function () use ($height): bool {
+                $actual = (int) $this->evaluate_script(
+                    "document.querySelector('.block_matrixchat [data-region=\"log\"]').offsetHeight"
+                );
+                if ($actual !== $height) {
+                    throw new ExpectationException(
+                        "The message area is {$actual} pixels high, expected {$height}",
+                        $this->getSession()
+                    );
+                }
+                return true;
+            }
+        );
+    }
+
+    /**
+     * Forget the heights stored in the browser. The local storage outlives a scenario, and the
+     * next one starts with the same user and course ids.
+     *
+     * @Given I forget the chat heights stored in the browser
+     */
+    public function i_forget_the_chat_heights_stored_in_the_browser(): void {
+        $this->execute_script(
+            "try { Object.keys(window.localStorage).filter((key) => key.startsWith('block_matrixchat/'))" .
+            ".forEach((key) => window.localStorage.removeItem(key)); } catch (error) { /* Nothing stored. */ }"
+        );
     }
 }

@@ -121,3 +121,27 @@ Feature: Course chat block states
     And I set the field "Block title" to "Kursraum"
     And I press "Save changes"
     Then "Kursraum" "block" should exist
+
+  @javascript
+  Scenario: The height a participant gives the message area is remembered until the height setting changes
+    Given the Matrix communication provider is configured with a fake homeserver
+    And the following Matrix course rooms exist:
+      | course | roomid             | roomname    |
+      | C1     | !room1:example.org | Course chat |
+    And the following users have Matrix accounts:
+      | user     | matrixuserid          |
+      | student1 | @student1:example.org |
+    And I am on the "C1" "Course" page logged in as "student1"
+    And the message area of the chat should be 520 pixels high
+    When I drag the message area of the chat to a height of 300 pixels
+    And I reload the page
+    Then the message area of the chat should be 300 pixels high
+    # A new height in the block settings applies to everybody again.
+    And I am on the "C1" "Course" page logged in as "teacher1"
+    And I turn editing mode on
+    And I configure the "My chat" block
+    And I set the field "Height of the message area" to "400px"
+    And I press "Save changes"
+    And I am on the "C1" "Course" page logged in as "student1"
+    And the message area of the chat should be 400 pixels high
+    And I forget the chat heights stored in the browser

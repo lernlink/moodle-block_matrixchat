@@ -38,6 +38,7 @@ import MessageList from './messagelist';
 import Uploader from './uploader';
 import Lightbox from './lightbox';
 import SafeArea from './safearea';
+import HeightMemory from './heightmemory';
 
 const SELECTORS = {
     LOG: '[data-region="log"]',
@@ -96,6 +97,9 @@ class Chat {
         this.newMessagesButton = root.querySelector(SELECTORS.NEW_MESSAGES);
         this.memberCount = root.querySelector(SELECTORS.MEMBERCOUNT);
         this.roomName = root.querySelector(SELECTORS.ROOMNAME);
+
+        // Before the first message is shown: the chat then scrolls to its end in the height the user chose.
+        new HeightMemory(this.log, config.self.userid, config.courseId).start();
 
         this.list = new MessageList(this.log, {
             canPost: config.canPost,
