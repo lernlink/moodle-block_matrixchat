@@ -58,6 +58,12 @@ Moodle talks to the homeserver on the user's behalf.
 Per instance you can set the block title (default "My chat") and the height
 of the message area (default 520px in side regions, 70vh in content regions).
 
+Every user can also drag the message area taller or shorter with the resize
+handle in its lower corner, like a text area. The browser remembers that
+height per user and course, on that device only. It applies until the height
+in the block settings is changed, then everybody starts from the new height.
+Touch screens have no such handle and keep the height from the settings.
+
 ### Giving a course a chat room
 
 The room comes from Moodle core, not from this block. In the course open
@@ -246,8 +252,10 @@ caches: encrypted per-user access tokens (application cache, lifetime from
 the setting), the joined member list of a room (five minutes), the
 homeserver upload limit and, per session, which attachments were verified.
 Uploaded files go straight to the Matrix media repository. The privacy
-provider declares the homeserver as an external location. Course backup and
-restore do not include chat content.
+provider declares the homeserver as an external location. The height a user
+drags the message area to stays in the local storage of the browser and is
+not sent to the server. Course backup and restore do not include chat
+content.
 
 ## Security notes
 

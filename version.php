@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_matrixchat';
-$plugin->version   = 2026112404;
+$plugin->version   = 2026112405;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 405];
-$plugin->maturity  = MATURITY_RC;
-$plugin->release   = '0.7.5';
+$plugin->maturity  = MATURITY_STABLE;
+$plugin->release   = '1.0.0';

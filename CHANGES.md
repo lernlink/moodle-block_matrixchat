@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 (2026-12-15), resize handle, first stable release
+
+- New: the message area has a resize handle in its lower corner. The height a
+  user drags is remembered in the browser, per user and course, until the
+  height in the block settings changes. The message area is at least 120
+  pixels high now.
+- The plugin is marked as stable.
+
 ## 0.7.5 (2026-12-14), reason of a refused upload, code quality
 
 - Fixed: when the server refused an uploaded file (file type not allowed,

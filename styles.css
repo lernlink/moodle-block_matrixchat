@@ -75,6 +75,9 @@
     overflow-y: auto;
     overflow-x: hidden;
     padding: 0.5rem 0;
+    /* The resize handle of the browser in the lower corner; block_matrixchat/heightmemory keeps the height. */
+    resize: vertical;
+    min-height: 7.5rem;
 }
 
 .block_matrixchat-log:focus-visible {
