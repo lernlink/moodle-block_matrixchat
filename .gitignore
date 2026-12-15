@@ -8,6 +8,5 @@ node_modules/
 /ci/
 /.phpunit.result.cache
 
-# Private project material, not part of the public plugin.
-/SPEC.md
-/docs/local-dev.md
+# Private project material and developer notes, not part of the public plugin.
+/docs/
