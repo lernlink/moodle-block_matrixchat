@@ -1,5 +1,10 @@
 # Changelog
 
+## v4.5-r1 (2026-12-15), Moodle 4.5
+
+- The release is named after the Moodle version it is for, like the releases
+  for Moodle 5.3 (`v5.3-r1`). No change in behaviour compared to 1.0.0.
+
 ## 1.0.0 (2026-12-15), resize handle, first stable release
 
 - New: the message area has a resize handle in its lower corner. The height a
