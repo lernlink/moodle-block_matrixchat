@@ -2,6 +2,8 @@
 
 ## v5.3-r1 (2026-12-14), Moodle 5.3
 
+- 2026-12-15 - README: new section "Credits" that names the funding of the
+  development.
 - 2026-12-15 - The developer notes in `docs/` are no longer part of the
   plugin.
 - 2026-12-14 - Fixed: when the server refused an uploaded file (file type
