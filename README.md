@@ -318,6 +318,12 @@ https://github.com/lernlink/moodle-block_matrixchat
 Please report bugs and problems on GitHub:
 https://github.com/lernlink/moodle-block_matrixchat/issues
 
+## Credits
+
+Developed at lern.link GmbH. Funded by Bundesministerium für Bildung,
+Familie, Senioren, Frauen und Jugend as part of the joint federal-state
+initiative "Leistung macht Schule".
+
 ## License
 
 GNU GPL v3 or later. Copyright 2026 lern.link GmbH.
