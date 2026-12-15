@@ -318,8 +318,7 @@ vendor/bin/behat --config <behat.yml> --tags @block_matrixchat
 ```
 
 Unit tests mock the homeserver with Guzzle's `MockHandler`; see
-`tests/matrix_test_helper_trait.php`. `docs/integration-notes.md` records
-how the core provider behaves and how the local Synapse is set up.
+`tests/matrix_test_helper_trait.php`.
 
 ## Not implemented
 
